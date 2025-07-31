@@ -52,7 +52,8 @@ class GravityCompensator(Node):
             for i, name in enumerate(self.joint_names):
                 if name in msg.name:
                     idx = msg.name.index(name)
-                    q[i] = msg.position[idx]   
+                    q[i] = msg.position[idx]
+               
             g = pin.computeGeneralizedGravity(self.model, self.data, q)
 
             torque_msg = JointState()

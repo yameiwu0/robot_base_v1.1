@@ -58,7 +58,7 @@ class CanSenderDriver {
             uint8_t motor_id, 
             std::optional<uint8_t> data_type = std::nullopt, 
             std::optional<uint8_t> motor_req_method = std::nullopt);
-        GenericCanTxPacket build_gripper_control(uint8_t gripper_id, uint8_t position, uint8_t velocity, uint8_t effort);
+        GenericCanTxPacket build_gripper_control(uint8_t gripper_type, uint8_t position, uint8_t velocity, uint8_t effort);
 
         void send_packet(const GenericCanTxPacket& packet);
     private:

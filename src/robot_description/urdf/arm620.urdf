@@ -150,7 +150,7 @@
     <child
       link="Link2" />
     <axis
-      xyz="-1 0 0" />
+      xyz="1 0 0" />
     <limit
       lower="-1.5708"
       upper="1.5708"

@@ -2,50 +2,37 @@
 
 StateMachine::StateMachine(std::string node_name) : Node(node_name), qos(10)
 {
-    kinematics_ = std::make_shared<RobotKinematics>();
-    current_mode_ = 0;
-
+    kinematics_         = std::make_shared<RobotKinematics>();
+    current_mode_       = 0;
     playback_stop_flag_ = false;
     qos.reliable();
     // arm = std::make_shared<moveit::planning_interface::MoveGroupInterface>(rclcpp::Node::SharedPtr(this), std::string("arm"));
-    mode_sub = this->create_subscription<std_msgs::msg::UInt8>("robotic_arm_control_mode", qos, std::bind(&StateMachine::working_mode_callback, this, std::placeholders::_1));
-    jointctrl_sub_ = this->create_subscription<robot_interfaces::msg::KeyPressedAction>("jointctrl_action", qos, std::bind(&StateMachine::jointctrl_action_callback, this, std::placeholders::_1));
-    cartesian_sub_ = this->create_subscription<robot_interfaces::msg::KeyPressedAction>("cartesian_action", qos, std::bind(&StateMachine::cartesian_action_callback, this, std::placeholders::_1));
-    movej_sub_ = this->create_subscription<std_msgs::msg::Float64MultiArray>("movej_action", qos, std::bind(&StateMachine::movej_action_callback, this, std::placeholders::_1));
-    movel_sub_ = this->create_subscription<std_msgs::msg::Float64MultiArray>("movel_action", qos, std::bind(&StateMachine::movel_action_callback, this, std::placeholders::_1));
-    movec_sub_ = this->create_subscription<robot_interfaces::msg::MoveCAction>("movec_action", qos, std::bind(&StateMachine::movec_action_callback, this, std::placeholders::_1));
-    teach_sub_ = this->create_subscription<std_msgs::msg::String>("teach_action", qos, std::bind(&StateMachine::teach_action_callback, this, std::placeholders::_1));
-    teachrepeat_sub_ = this->create_subscription<std_msgs::msg::String>("teachrepeat_action", qos, std::bind(&StateMachine::teach_repeat_callback, this, std::placeholders::_1));
-    state_sd_sub_ = this->create_subscription<robot_interfaces::msg::StateAction>("sd_state_action", qos, std::bind(&StateMachine::save_delete_state_callback, this, std::placeholders::_1));
-    state_load_sub_ = this->create_subscription<std_msgs::msg::String>("load_state_action", qos, std::bind(&StateMachine::load_state_callback, this, std::placeholders::_1));
+    mode_sub            = this->create_subscription<std_msgs::msg::UInt8>("robotic_arm_control_mode", qos, std::bind(&StateMachine::working_mode_callback, this, std::placeholders::_1));
+    jointctrl_sub_      = this->create_subscription<robot_interfaces::msg::KeyPressedAction>("jointctrl_action", qos, std::bind(&StateMachine::jointctrl_action_callback, this, std::placeholders::_1));
+    cartesian_sub_      = this->create_subscription<robot_interfaces::msg::KeyPressedAction>("cartesian_action", qos, std::bind(&StateMachine::cartesian_action_callback, this, std::placeholders::_1));
+    movej_sub_          = this->create_subscription<std_msgs::msg::Float64MultiArray>("movej_action", qos, std::bind(&StateMachine::movej_action_callback, this, std::placeholders::_1));
+    movel_sub_          = this->create_subscription<std_msgs::msg::Float64MultiArray>("movel_action", qos, std::bind(&StateMachine::movel_action_callback, this, std::placeholders::_1));
+    movec_sub_          = this->create_subscription<robot_interfaces::msg::MoveCAction>("movec_action", qos, std::bind(&StateMachine::movec_action_callback, this, std::placeholders::_1));
+    teach_sub_          = this->create_subscription<std_msgs::msg::String>("teach_action", qos, std::bind(&StateMachine::teach_action_callback, this, std::placeholders::_1));
+    gripper_sub_        = this->create_subscription<robot_interfaces::msg::GripperControl>("gripper_action", qos, std::bind(&StateMachine::gripper_action_callback, this, std::placeholders::_1));
+    teachrepeat_sub_    = this->create_subscription<std_msgs::msg::String>("teachrepeat_action", qos, std::bind(&StateMachine::teach_repeat_callback, this, std::placeholders::_1));
+    state_sd_sub_       = this->create_subscription<robot_interfaces::msg::StateAction>("sd_state_action", qos, std::bind(&StateMachine::save_delete_state_callback, this, std::placeholders::_1));
+    state_load_sub_     = this->create_subscription<std_msgs::msg::String>("loadstate_action", qos, std::bind(&StateMachine::load_state_callback, this, std::placeholders::_1));
+    joint_states_sub_   = this->create_subscription<sensor_msgs::msg::JointState>("joint_states", 10, std::bind(&StateMachine::joint_states_callback, this, std::placeholders::_1));
+    usr_param_sub_      = this->create_subscription<robot_interfaces::msg::GenericMotorParameter>("usr_param_set", 10, std::bind(&StateMachine::usr_param_callback, this, std::placeholders::_1));
+    
     debug_param_msg_pub = this->create_publisher<robot_interfaces::msg::GenericMotorParameter>("debug_parameter_cmd", 10);
-    motor_msg_pub = this->create_publisher<robot_interfaces::msg::RobotControlMsg>("motor_control_msg", 10);
-    gripper_msg_pub = this->create_publisher<std_msgs::msg::UInt8MultiArray>("gripper_control_msg", 10);
-    motor_op_pub_ = this->create_publisher<robot_interfaces::msg::GenericMotorOperation>("motor_operation_cmd", 10);
-    joint_states_sub_ = this->create_subscription<sensor_msgs::msg::JointState>("joint_states", 10, std::bind(&StateMachine::joint_states_callback, this, std::placeholders::_1));
-    button_states_pub = this->create_publisher<std_msgs::msg::UInt8>("button_status_cmd", 10);
+    motor_msg_pub       = this->create_publisher<robot_interfaces::msg::RobotControlMsg>("motor_control_msg", 10);
+    usr_param_pub       = this->create_publisher<robot_interfaces::msg::GenericMotorParameter>("motor_parameter_cmd", 10);
+    gripper_msg_pub     = this->create_publisher<robot_interfaces::msg::GripperControl>("gripper_control_msg", 10);
+    motor_op_pub_       = this->create_publisher<robot_interfaces::msg::GenericMotorOperation>("motor_operation_cmd", 10);
+    button_states_pub   = this->create_publisher<std_msgs::msg::UInt8>("button_status_cmd", 10);
 
     // current_count_ = 0;
-    recording_ = false;
+    recording_        = false;
     teach_bag_writer_ = nullptr;
-    play_bag_reader_ = nullptr;
+    play_bag_reader_  = nullptr;
 
-    // 注册参数修改回调
-    // parameter_callback_handle_ = this->add_on_set_parameters_callback(
-    //     [this](const std::vector<rclcpp::Parameter> & parameters) -> rcl_interfaces::msg::SetParametersResult {
-    //         for (const auto & param : parameters) {
-    //             if (param.get_name() == "speed_scaling") {
-    //                 speed_scaling_ = param.as_double();
-    //                 arm->setMaxVelocityScalingFactor(speed_scaling_);
-    //                 arm->setMaxAccelerationScalingFactor(speed_scaling_);
-    //                 RCLCPP_INFO(this->get_logger(), "Speed scaling set to: %f", speed_scaling_);
-    //             }
-    //         }
-    //         rcl_interfaces::msg::SetParametersResult result;
-    //         result.successful = true;
-    //         return result;
-    //     }
-    // );
 }
 
 void StateMachine::post_init()
@@ -148,6 +135,7 @@ void StateMachine::working_mode_callback(const std_msgs::msg::UInt8::SharedPtr m
             motor_op_pub_->publish(motor_op_msg);
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
+        break;
     }
     default:
         break;
@@ -155,32 +143,24 @@ void StateMachine::working_mode_callback(const std_msgs::msg::UInt8::SharedPtr m
     RCLCPP_INFO(this->get_logger(), "Current mode is %d", current_mode_);
 }
 
-void StateMachine::jointctrl_motor_mode(const uint8_t joint_index, const float speed)
-{
-
+void StateMachine::jointctrl_motor_mode(const uint8_t joint_index, const float speed) {
+    
     float command_speed = 0.0f;
-    const auto &joint_names = kinematics_->get_joint_names();
-    const auto &joint_limits = kinematics_->get_joint_limits();
+    const auto& joint_names = kinematics_->get_joint_names();
+    const auto& joint_limits = kinematics_->get_joint_limits(); 
 
-    if (latest_joint_states_ && joint_index < latest_joint_states_->position.size())
-    {
-        const std::string &joint_name = joint_names[joint_index];
+    if (latest_joint_states_ && joint_index < latest_joint_states_->position.size()) {
+        const std::string& joint_name = joint_names[joint_index];
         double position = latest_joint_states_->position[joint_index];
         auto it = joint_limits.find(joint_name);
-        if (it != joint_limits.end())
-        {
+        if (it != joint_limits.end()) {
             double lower_limit = it->second.first + 0.05236;
             double upper_limit = it->second.second - 0.05236;
-            if (position < lower_limit && speed < 0.0f)
-            {
+            if (position < lower_limit && speed < 0.0f) {
                 command_speed = 0.0f;
-            }
-            else if (position > upper_limit && speed > 0.0f)
-            {
+            } else if (position > upper_limit && speed > 0.0f) {
                 command_speed = 0.0f;
-            }
-            else
-            {
+            } else {
                 command_speed = speed;
             }
         }
@@ -192,70 +172,40 @@ void StateMachine::jointctrl_motor_mode(const uint8_t joint_index, const float s
     RCLCPP_INFO(this->get_logger(), "Joint %d speed command: %.3f", joint_index + 1, command_speed);
 }
 
-void StateMachine::jointctrl_thread()
-{
+
+void StateMachine::jointctrl_thread() {
+    jointctrl_thread_running_ = true;
     RCLCPP_INFO(this->get_logger(), "Joint control thread started...");
-    while (!stop_jointctrl_thread_)
-    {
+    while (!stop_jointctrl_thread_) {
         jointctrl_motor_mode(active_joint_index_, active_joint_speed_);
-        std::this_thread::sleep_for(std::chrono::milliseconds(100)); // 每 100ms 发一次
+        RCLCPP_INFO(this->get_logger(), "Joint %d speed command: %.3f", active_joint_index_ + 1, active_joint_speed_);
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));  // 每 100ms 发一次
     }
     jointctrl_motor_mode(active_joint_index_, 0.0f);
+    jointctrl_thread_running_ = false;
     RCLCPP_INFO(this->get_logger(), "Joint control thread exited.");
 }
 
-void StateMachine::jointctrl_action_callback(const robot_interfaces::msg::KeyPressedAction::SharedPtr msg)
-{
-    if (current_mode_ != JOINTCONTROL)
-        return; // 如果当前模式不是 JOINTCONTROL，则不执行任何操作
-    std::unique_lock<std::mutex> lock(jointctrl_mutex_);
 
-    if (msg->is_pressed)
-    {
-        if (!jointctrl_thread_running_)
-        {
+void StateMachine::jointctrl_action_callback(const robot_interfaces::msg::KeyPressedAction::SharedPtr msg) {
+    std::lock_guard<std::mutex> lock(jointctrl_mutex_);
+    
+    if (msg->is_pressed == true) {
+        if (!jointctrl_thread_running_) {
             active_joint_index_ = (msg->key_code - JOINT1_POSITIVE) / 2;
             active_joint_speed_ = (msg->key_code & 1) ? JOINT_ROTATE_POSITIVE_SPEED : JOINT_ROTATE_NEGATIVE_SPEED;
 
             stop_jointctrl_thread_ = false;
-            jointctrl_thread_running_ = true;
             jointctrl_thread_ = std::thread(&StateMachine::jointctrl_thread, this);
+            jointctrl_thread_.detach();
 
-            RCLCPP_INFO(this->get_logger(), "Joint %d rotate %s",
-                        active_joint_index_ + 1, (msg->key_code & 1) ? "positive" : "negative");
+            RCLCPP_INFO(this->get_logger(), "Joint %d rotate %s", active_joint_index_ + 1,
+                        (msg->key_code & 1) ? "positive" : "negative");
         }
-    }
-    else
-    {
+    } else {
         stop_jointctrl_thread_ = true;
-        lock.unlock(); // unlock before join to avoid deadlock
-        if (jointctrl_thread_.joinable())
-        {
-            jointctrl_thread_.join();
-        }
-        lock.lock();
-        jointctrl_motor_mode(active_joint_index_, 0.0f);
-        jointctrl_thread_running_ = false;
         RCLCPP_INFO(this->get_logger(), "Joint control stop requested.");
     }
-}
-
-void StateMachine::adjust_gripper(int action)
-{
-    std_msgs::msg::UInt8MultiArray gripper_states;
-    int delta = (action == GRIPPER_OPEN) ? -1 : 1;
-
-    int new_position_value = current_gripper_states_[0] + delta;
-    current_gripper_states_[0] = std::max(0, std::min(new_position_value, 255));
-    current_gripper_states_[1] = 20;
-    current_gripper_states_[2] = 0;
-
-    gripper_states.data.clear();
-    for (int state : current_gripper_states_)
-    {
-        gripper_states.data.push_back(state);
-    }
-    gripper_msg_pub->publish(gripper_states);
 }
 
 void StateMachine::cartesian_move_thread()
@@ -462,27 +412,26 @@ void StateMachine::movec_action_callback(const robot_interfaces::msg::MoveCActio
     }
 }
 
-void StateMachine::teach_motor_mode()
-{
-}
 void StateMachine::gravity_callback(const sensor_msgs::msg::JointState::SharedPtr msg) 
 {
+     if (current_mode_ != TEACH)
+        return;
     robot_interfaces::msg::RobotControlMsg rbt_ctrl_msg;
-    rbt_ctrl_msg.motor_enable_flag.resize(6);
-    rbt_ctrl_msg.motor_mode.resize(6);
-    rbt_ctrl_msg.velocity.resize(6);
-    rbt_ctrl_msg.effort.resize(6);
+    rbt_ctrl_msg.motor_enable_flag.resize(6,0);
+    rbt_ctrl_msg.motor_mode.resize(6,0.0);
+    rbt_ctrl_msg.velocity.resize(6,0.0);
+    rbt_ctrl_msg.effort.resize(6,0.0);
     for (size_t i = 0; i < rbt_ctrl_msg.motor_mode.size(); ++i)
     {
         rbt_ctrl_msg.motor_enable_flag[i] = true;
         rbt_ctrl_msg.motor_mode[i] = EFFORT_POSITION_MODE;
         rbt_ctrl_msg.effort[i] =  msg->effort[i];  
     }
-    //rbt_ctrl_msg.effort[1] *= -1;
-    rbt_ctrl_msg.effort[4] *= -1;
+    
+    //rbt_ctrl_msg.effort[4] *= -1;
     motor_msg_pub->publish(rbt_ctrl_msg);
-    RCLCPP_INFO(this->get_logger(), "Received gravity torque:%.4f,%.4f,%.4f,%.4f,%.4f,%.4f",
-              msg->effort[0],msg->effort[1],msg->effort[2],msg->effort[3],msg->effort[4],msg->effort[5]);
+    //RCLCPP_INFO(this->get_logger(), "Received gravity torque:%.4f,%.4f,%.4f,%.4f,%.4f,%.4f",
+    //          msg->effort[0],msg->effort[1],msg->effort[2],msg->effort[3],msg->effort[4],msg->effort[5]);
 }
 namespace fs = std::filesystem;
 
@@ -518,7 +467,6 @@ void StateMachine::teach_action_callback(const std_msgs::msg::String::SharedPtr 
 {
     if (current_mode_ != TEACH)
         return;
-    teach_motor_mode();
 
     if (latest_joint_states_->position.empty())
     {
@@ -908,9 +856,25 @@ void StateMachine::load_state_callback(const std_msgs::msg::String::SharedPtr ms
         RCLCPP_WARN(this->get_logger(), "Received empty state name, ignoring load request.");
         return;
     }
+    RCLCPP_WARN(this->get_logger(), "LOAD STATE");
     load_state_from_db(msg->data);
 }
 
+void StateMachine::gripper_action_callback(const robot_interfaces::msg::GripperControl::SharedPtr msg)
+{
+    if (current_mode_ != GRIPPERCONTROL)
+        return;
+    gripper_msg_pub->publish(*msg);
+    RCLCPP_WARN(this->get_logger(), "Gripper_Pose published.");
+}
+
+void StateMachine::usr_param_callback(const robot_interfaces::msg::GenericMotorParameter::SharedPtr msg)
+{
+    if (current_mode_ != USERPARAMSET)
+        return;
+    usr_param_pub->publish(*msg);
+    RCLCPP_WARN(this->get_logger(), "USR param published.");
+}
 int main(int argc, char const *argv[])
 {
     rclcpp::init(argc, argv);

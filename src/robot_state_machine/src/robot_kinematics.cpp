@@ -181,8 +181,7 @@ bool RobotKinematics::moveToJointPositions(const std::vector<double>& target_joi
     } else {
         RCLCPP_ERROR(node_->get_logger(), "Joint motion planning failed.");
     }
-
-    return true;
+    return result;
 }
 
 std::vector<geometry_msgs::msg::Pose> RobotKinematics::generate_movec_waypoints(
@@ -258,7 +257,7 @@ robot_interfaces::msg::RobotControlMsg RobotKinematics::motor_disable(uint8_t jo
 robot_interfaces::msg::RobotControlMsg RobotKinematics::motor_disable() {
     robot_interfaces::msg::RobotControlMsg control_msg;
     control_msg.motor_enable_flag.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::MOTOR_DISABLE);
-    control_msg.motor_mode.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::POSITION_ABS_MODE);
+    control_msg.motor_mode.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::EFFORT_POSITION_MODE);
     control_msg.position.assign(MOTOR_NUM, 0.0f);
     control_msg.velocity.assign(MOTOR_NUM, 0.0f);
     control_msg.effort.assign(MOTOR_NUM, 0.0f);

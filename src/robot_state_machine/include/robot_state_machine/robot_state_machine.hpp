@@ -25,6 +25,7 @@
 #include "trajectory_msgs/msg/joint_trajectory.hpp"
 #include "robot_interfaces/msg/generic_motor_parameter.hpp"
 #include "robot_interfaces/msg/generic_motor_operation.hpp"
+#include "robot_interfaces/msg/gripper_control.hpp"
 #include <urdf/model.h>
 #include "common_defs.hpp"
 #include <chrono>
@@ -49,6 +50,8 @@
 #define BACKTOINITIAL 11
 #define MOTORZEROPOSSET 12
 #define GRIPPERCONTROL 13
+#define USERPARAMSET   14
+#define USERPARAMGET   15
 
 #define JOINT1_POSITIVE 41
 #define JOINT1_NEGATIVE 42
@@ -64,13 +67,13 @@
 #define JOINT6_NEGATIVE 52
 #define GRIPPER_OPEN 53
 #define GRIPPER_CLOSE 54
-#define  SERVO_MIX_KP  80
-#define  SERVO_MIX_KI  81
-#define  SERVO_MIX_KD  82
+#define SERVO_MIX_KP  80
+#define SERVO_MIX_KI  81
+#define SERVO_MIX_KD  82
 
 #define PI_ 3.141592654f
-#define JOINT_ROTATE_POSITIVE_SPEED 1.0f
-#define JOINT_ROTATE_NEGATIVE_SPEED -1.0f
+#define JOINT_ROTATE_POSITIVE_SPEED 5.0f
+#define JOINT_ROTATE_NEGATIVE_SPEED -5.0f
 
 typedef enum {
     CURRENT_MODE = 0x02,
@@ -137,15 +140,13 @@ class StateMachine : public rclcpp :: Node {
         /* SAVE / LOAD STATE mode */
 
         rclcpp::Publisher<robot_interfaces::msg::RobotControlMsg>::SharedPtr motor_msg_pub;
-        rclcpp::Publisher<std_msgs::msg::UInt8MultiArray>::SharedPtr gripper_msg_pub;
+        
 
         
         /* Teach and Teach Repeat*/
         sensor_msgs::msg::JointState::SharedPtr latest_joint_states_;
         std::unique_ptr<rosbag2_cpp::Writer> teach_bag_writer_;
         std::unique_ptr<rosbag2_cpp::Reader> play_bag_reader_;
-        
-        uint8_t current_gripper_states_[3] = {0, 20, 0};
         
         uint32_t current_count_;
         bool recording_;
@@ -169,11 +170,11 @@ class StateMachine : public rclcpp :: Node {
         void joint_states_callback(const sensor_msgs::msg::JointState::SharedPtr msg);
 
         /* TEACH and TEACHREPEAT mode */
-        void teach_motor_mode();
         void teach_action_callback(const std_msgs::msg::String::SharedPtr msg);
         void teach_repeat_callback(const std_msgs::msg::String::SharedPtr msg);
         void gravity_callback(const sensor_msgs::msg::JointState::SharedPtr msg);
         robot_interfaces::msg::GenericMotorParameter debug_param_msg;
+
         /* SAVESTATE and LOADSTATE mode */
         void save_current_state_to_db(const std::string& state_name);
         void delete_state_from_db(const std::string& state_name);
@@ -181,12 +182,23 @@ class StateMachine : public rclcpp :: Node {
         void save_delete_state_callback(const robot_interfaces::msg::StateAction::SharedPtr msg);
         void load_state_callback(const std_msgs::msg::String::SharedPtr msg);
 
+        /*Gripper Control mode*/
+        rclcpp::Subscription<robot_interfaces::msg::GripperControl>::SharedPtr gripper_sub_;
+        rclcpp::Publisher<robot_interfaces::msg::GripperControl>::SharedPtr gripper_msg_pub;
+        void gripper_action_callback(const robot_interfaces::msg::GripperControl::SharedPtr msg);
+
+
         /* MOTOR_ZERO_SSET mode */
         rclcpp::Publisher<robot_interfaces::msg::GenericMotorOperation>::SharedPtr motor_op_pub_;
         robot_interfaces::msg::GenericMotorOperation motor_op_msg;
 
         /*button control*/
         rclcpp::Publisher<std_msgs::msg::UInt8>::SharedPtr button_states_pub;
+
+        /*usr param set*/
+        rclcpp::Subscription<robot_interfaces::msg::GenericMotorParameter>::SharedPtr usr_param_sub_;
+        rclcpp::Publisher<robot_interfaces::msg::GenericMotorParameter>::SharedPtr usr_param_pub;
+        void usr_param_callback(const robot_interfaces::msg::GenericMotorParameter::SharedPtr msg);
 };
 
 #endif

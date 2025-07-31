@@ -55,8 +55,8 @@ void RobotCanDriver::send_motor_control(uint8_t motor_id, MotorEnableMode enable
     send_packet(frame);
 }
 
-void RobotCanDriver::send_gripper_control(uint8_t gripper_id, uint8_t position, uint8_t velocity, uint8_t effort) {
-    auto frame = build_gripper_control(gripper_id, position, velocity, effort);
+void RobotCanDriver::send_gripper_control(uint8_t gripper_type, double position, double velocity, double effort) {
+    auto frame = build_gripper_control(gripper_type, position, velocity, effort); 
     send_packet(frame);
 }
 

@@ -12,33 +12,17 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 def generate_launch_description():
 
-    # robot_driver = IncludeLaunchDescription(
-    #     PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_driver'), 'launch', 'robot_driver.launch.py'))
-    # )
-
-    # robot_driver_cantx = IncludeLaunchDescription(
-    #     PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_driver'), 'launch', 'robot_driver_cantx.launch.py'))
-    # )
-
-    # robot_driver_canrx = IncludeLaunchDescription(
-    #     PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_driver'), 'launch', 'robot_driver_canrx.launch.py'))
-    # )
-
     robot_driver = IncludeLaunchDescription (
         PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_driver'), 'launch', 'robot_driver.launch.py'))
     )
 
-    robto_tcp_server = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_qtrecv'), 'launch', 'robot_tcp_server.launch.py'))
-    )
-
     robot_func = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_kinematics'), 'launch', 'robot_func.launch.py'))
+        PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_sdk'), 'launch', 'robot_sdk.launch.py'))
     )
 
 
     robot_current_state_get = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_kinematics'), 'launch', 'robot_state_get.launch.py'))
+        PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_sdk'), 'launch', 'robot_state_get.launch.py'))
     )
 
     robot_description = IncludeLaunchDescription(
@@ -62,12 +46,8 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
-        # robot_driver_cantx,
-        # robot_driver_canrx,
         robot_driver,
-        robto_tcp_server,
         robot_func,
-        # robot_test,
         robot_current_state_get,
         robot_description,
         robot_control,

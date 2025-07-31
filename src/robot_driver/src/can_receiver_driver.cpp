@@ -152,7 +152,7 @@ bool CanReceiverDriver::receive_once_nonblocking() {
                 data.assign(tmp.begin(), tmp.end());
             }
             uint8_t gripper_id = can_id.identifier() & 0x000000FF;
-            if(gripper_id>6)
+            if(gripper_id > 6)
             {
                 RCLCPP_INFO(rclcpp::get_logger("CanReceiverDriver"), "button_id:%d",gripper_id);
             }

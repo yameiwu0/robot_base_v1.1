@@ -14,7 +14,7 @@ RobotCanNode::RobotCanNode(const std::string& node_name) : Node(node_name) {
     motor_control_sub_ = this->create_subscription<robot_interfaces::msg::RobotControlMsg>(
         "motor_control_msg", 10, std::bind(&RobotCanNode::motor_control_callback, this, std::placeholders::_1)
     );
-    gripper_control_sub_ = this->create_subscription<std_msgs::msg::UInt8MultiArray>(
+    gripper_control_sub_ = this->create_subscription<robot_interfaces::msg::GripperControl>(
         "gripper_control_msg", 10, std::bind(&RobotCanNode::gripper_control_callback, this, std::placeholders::_1)
     );
 
@@ -29,18 +29,22 @@ RobotCanNode::RobotCanNode(const std::string& node_name) : Node(node_name) {
     motor_operation_sub_ = this->create_subscription<robot_interfaces::msg::GenericMotorOperation>(
         "motor_operation_cmd", 10, std::bind(&RobotCanNode::motor_operation_set_callback, this, std::placeholders::_1)
     );
+
     button_status_sub_ = this->create_subscription<std_msgs::msg::UInt8>(
         "button_status_cmd", 10, std::bind(&RobotCanNode::button_status_callback, this, std::placeholders::_1)
     );
 
-    joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
+    // motor_parameter_get_sub_ = this->create_subscription<std_msgs::msg::UInt8>(
+    //     "motor_parameter_get", 10, std::bind(&RobotCanNode::motor_parameter_get_callback, this, std::placeholders::_1));
+
+    joint_state_pub_   = this->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
     joint_state_timer_ = this->create_wall_timer(
         std::chrono::milliseconds(10), std::bind(&RobotCanNode::publish_joint_states, this));
     motor_request_timer_ = this->create_wall_timer(std::chrono::milliseconds(10), std::bind(&RobotCanNode::motor_request_timer_callback, this));
-    mode_pub_ = this->create_publisher<std_msgs::msg::UInt8>("robotic_arm_control_mode", 10); 
-    teach_pub_ = this->create_publisher<std_msgs::msg::String>("teach_action", 10);
-    teachrepeat_pub_ = this->create_publisher<std_msgs::msg::String>("teachrepeat_action", 10);
-    button_state_timer_ = this->create_wall_timer(
+    mode_pub_            = this->create_publisher<std_msgs::msg::UInt8>("robotic_arm_control_mode", 10);
+    teach_pub_           = this->create_publisher<std_msgs::msg::String>("teach_action", 10);
+    teachrepeat_pub_     = this->create_publisher<std_msgs::msg::String>("teachrepeat_action", 10);
+    button_state_timer_  = this->create_wall_timer(
         std::chrono::milliseconds(10), std::bind(&RobotCanNode::button_pub_, this));
 }
 
@@ -74,8 +78,8 @@ void RobotCanNode::motor_control_callback(const robot_interfaces::msg::RobotCont
 }
 
 
-void RobotCanNode::gripper_control_callback(const std_msgs::msg::UInt8MultiArray::SharedPtr msg) {
-    can_driver_->send_gripper_control(0x3F, msg->data[0], msg->data[1], msg->data[2]);
+void RobotCanNode::gripper_control_callback(const robot_interfaces::msg::GripperControl::SharedPtr msg) {
+    can_driver_->send_gripper_control(msg->type, msg->position, msg->velocity, msg->effort);
 }
 
 void RobotCanNode::disable_motor(uint8_t motor_id) {
@@ -159,6 +163,15 @@ void RobotCanNode::motor_parameter_set_callback(const robot_interfaces::msg::Gen
             break;
     }
 }
+
+// void RobotCanNode::motor_parameter_get_callback(const std_msgs::msg::UInt8 msg)
+// {
+//     uint8_t id = msg.data;
+//     can_driver_->send_param_read(id, motor_driver::ParamAddr::SYS_CAN_ID_BASE);
+//     std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    
+// }
+
 void RobotCanNode::debug_parameter_set_callback(const robot_interfaces::msg::GenericMotorParameter::SharedPtr msg) {
     auto param = static_cast<motor_driver::DebugParamAddr>(msg->command_type);
     uint8_t id = msg->motor_id;

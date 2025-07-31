@@ -5,7 +5,7 @@ package_name = 'robot_input'
 setup(
     name=package_name,
     version='0.0.0',
-    packages=find_packages(exclude=['test']),
+    packages=find_packages(),
     data_files=[
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
@@ -20,8 +20,8 @@ setup(
     tests_require=['pytest', 'ament_pytest_ros', 'rclpy'],
     entry_points={
         'console_scripts': [
-            'robot_input_keyboard = robot_input.keyboard.keyboard_controller:main',
-            'robot_input_tcp = robot_input.tcp.tcp_controller:main'
+            'robot_input_keyboard = keyboard.keyboard_controller:main',
+            'robot_input_tcp = tcp.tcp_controller:main'
         ],
     },
 )

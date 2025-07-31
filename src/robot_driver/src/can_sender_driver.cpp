@@ -1,6 +1,6 @@
 #include "can_sender_driver.hpp"
 #include "rclcpp/rclcpp.hpp"
-
+#include "can_gripper.hpp"
 namespace motor_driver {
 
 GenericCanTxPacket CanSenderDriver::build_param_read(uint8_t motor_id, ParamAddr param_addr) {
@@ -275,21 +275,34 @@ GenericCanTxPacket CanSenderDriver::build_motor_status_req(uint8_t motor_id, std
 }
 
 
-GenericCanTxPacket CanSenderDriver::build_gripper_control(uint8_t gripper_id, uint8_t position, uint8_t velocity, uint8_t effort) {
+GenericCanTxPacket CanSenderDriver::build_gripper_control(uint8_t gripper_type, uint8_t position, uint8_t velocity, uint8_t effort) {
     GenericCanTxPacket packet;
-    packet.canid = std::make_unique<CanId>(gripper_id, 0, FrameType::DATA, StandardFrame);
+    RCLCPP_INFO(rclcpp::get_logger("can_sender_driver"),"gripper_type %d",gripper_type);
     packet.use_canfd = use_canfd_;
+    packet.data.resize(8,0);
+    switch (gripper_type)
+    {
+        case static_cast<uint32_t>(Gripper_Type::OmniPicker):
+        {
+            packet.canid = std::make_unique<CanId>(SEND_GRIPPER_ID, 0, FrameType::DATA, ExtendedFrame);        
+            OmniPicker_Frame ominipicker_frame(position, velocity, effort, 0xFF, 0xFF);
+            std::copy(ominipicker_frame.getDataPtr(), ominipicker_frame.getDataPtr() + 8, packet.data.begin());
+            break;
+        }
+        case static_cast<uint32_t>(Gripper_Type::PGC_Gripper):
+        {
+            packet.canid = std::make_unique<CanId>(SEND_GRIPPER_ID, 0, FrameType::DATA, ExtendedFrame);
+            PGC_Gripper pgc_gripper_frame(velocity, effort, position);
+            std::copy(pgc_gripper_frame.getDataPtr(), pgc_gripper_frame.getDataPtr() + 8, packet.data.begin());
+            break;
+        }
+        case static_cast<uint32_t>(Gripper_Type::Raw_Frame):
+        {
+            break;
+        }
 
-    if (use_canfd_) {       // TODO: fix this
-        packet.data.resize(3, 0);
-        packet.data[0] = position;
-        packet.data[1] = velocity;
-        packet.data[2] = effort;
-    } else {
-        packet.data.resize(3, 0);
-        packet.data[0] = position;
-        packet.data[1] = velocity;
-        packet.data[2] = effort;
+        default:
+        break;
     }
     return packet;
 }

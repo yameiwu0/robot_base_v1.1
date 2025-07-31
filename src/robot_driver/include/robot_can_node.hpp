@@ -5,6 +5,7 @@
 #include "robot_interfaces/msg/robot_control_msg.hpp"
 #include "robot_interfaces/msg/generic_motor_parameter.hpp"
 #include "robot_interfaces/msg/generic_motor_operation.hpp"
+#include "robot_interfaces/msg/gripper_control.hpp"
 #include "std_msgs/msg/u_int8_multi_array.hpp"
 #include "std_msgs/msg/u_int8.hpp"
 #include "std_msgs/msg/float32_multi_array.hpp"
@@ -28,12 +29,13 @@ class RobotCanNode : public rclcpp::Node {
     private:
         void motor_cmd_callback(const sensor_msgs::msg::JointState::SharedPtr msg);
         void motor_control_callback(const robot_interfaces::msg::RobotControlMsg::SharedPtr msg);
-        void gripper_control_callback(const std_msgs::msg::UInt8MultiArray::SharedPtr msg);
         void publish_joint_states();
         void button_pub_();
         void button_status_callback(const std_msgs::msg::UInt8::SharedPtr msg);
         void motor_request_timer_callback();
+        
         //void can_send_timer_callback();
+        void gripper_control_callback(const robot_interfaces::msg::GripperControl::SharedPtr msg);
         void motor_parameter_set_callback(const robot_interfaces::msg::GenericMotorParameter::SharedPtr msg);
         void motor_operation_set_callback(const robot_interfaces::msg::GenericMotorOperation::SharedPtr msg);
         void debug_parameter_set_callback(const robot_interfaces::msg::GenericMotorParameter::SharedPtr msg);
@@ -44,7 +46,7 @@ class RobotCanNode : public rclcpp::Node {
         void write_debug_param(uint8_t motor_id,motor_driver::DebugParamAddr addr, int32_t int_value);
         void write_debug_param(uint8_t motor_id,motor_driver::DebugParamAddr addr, float float_value);
         rclcpp::Subscription<robot_interfaces::msg::RobotControlMsg>::SharedPtr motor_control_sub_;
-        rclcpp::Subscription<std_msgs::msg::UInt8MultiArray>::SharedPtr gripper_control_sub_;
+        rclcpp::Subscription<robot_interfaces::msg::GripperControl>::SharedPtr gripper_control_sub_;
         rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_state_sub_;
 
         rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;

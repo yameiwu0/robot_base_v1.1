@@ -30,6 +30,8 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/KeyPressedAction.msg"
   "msg/GenericMotorParameter.msg"
   "msg/GenericMotorOperation.msg"
+  "msg/GripperControl.msg"
+  "srv/SdkRecv.srv"
   DEPENDENCIES std_msgs geometry_msgs sensor_msgs tf2_geometry_msgs tf2_ros trajectory_msgs
 )
 
