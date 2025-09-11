@@ -20,7 +20,6 @@ enum class Gripper_Type : uint8_t
     PGC_Gripper,
     Raw_Frame,
 };
-
 class Canfd_485_Raw_Frame
 {
 public:

@@ -16,6 +16,7 @@
 #include "robot_interfaces/srv/sdk_recv.hpp"
 #include <robot_interfaces/msg/arm_state.hpp>
 #include "robot_interfaces/msg/gripper_control.hpp"
+#include "robot_interfaces/msg/key_pressed_action.hpp"
 #include <moveit/move_group_interface/move_group_interface.h>
 #include <moveit/robot_state/robot_state.h>
 #include <std_msgs/msg/int32_multi_array.hpp>
@@ -25,22 +26,29 @@
 #include <geometry_msgs/msg/twist.hpp>
 #include <geometry_msgs/msg/pose_stamped.h>
 #include <sensor_msgs/msg/joint_state.hpp>
-#define BACKTOSTART 0
-#define DISABLE 1
-#define JOINTCONTROL 2
-#define CARTESIAN 3
-#define MOVEJ 4
-#define MOVEL 5
-#define MOVEC 6
-#define TEACH 7
-#define TEACHREPEAT 8
-#define STATEOPERATION 9
-#define LOADSTATE 10
-#define BACKTOINITIAL 11
-#define MOTORZEROPOSITIONSET 12
-#define GRIPPERCONTROL 13
-#define USERPARAMSET 14
-#define USERPARAMGET 15
-#define TEACHSTOP  16
-#define POSEPRINT  17
+enum  WorkingMode 
+{
+    BACK_TO_START           = 0,
+    DISABLE                 = 1,
+    JOINT_CONTROL           = 2,
+    CARTESIAN               = 3,
+    MOVE_J                  = 4,
+    MOVE_L                  = 5,
+    MOVE_C                  = 6,
+    TEACH                   = 7,
+    TEACH_REPEAT            = 8,
+    STATE_OPERATION         = 9,
+    LOAD_STATE              = 10,
+    BACK_TO_INITIAL         = 11,
+    MOTOR_ZERO_POSITION_SET = 12,
+    GRIPPER_CONTROL         = 13,
+    USER_PARAM_SET          = 14,
+    USER_PARAM_GET          = 15,
+    TEACH_STOP              = 16,
+    POSE_PRINT              = 17,
+    JOINT_STOP              = 18
+};
+
+
+#define JOINT1_POSITIVE 41
 #endif

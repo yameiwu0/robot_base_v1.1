@@ -224,7 +224,7 @@
     <parent link="Link1" />
     <child link="Link2" />
     <axis xyz="0 0.999999999999993 0" />
-    <limit lower="-1.6232" upper="1.6232" effort="9" velocity="3.14" />
+    <limit lower="-1.6572" upper="1.6572" effort="9" velocity="3.14" />
   </joint>
   
   <joint name="joint3" type="revolute">
@@ -232,7 +232,7 @@
     <parent link="Link2" />
     <child link="Link3" />
     <axis xyz="0 -1 0" />
-    <limit lower="-2.6704" upper="2.6704" effort="9" velocity="3.14" />
+    <limit lower="-2.7034" upper="2.7034" effort="9" velocity="3.14" />
   </joint>
 
   <joint name="joint4" type="revolute">
@@ -240,7 +240,7 @@
     <parent link="Link3" />
     <child link="Link4" />
     <axis xyz="3.44731977919239E-05 0 0.999999999375432" />
-    <limit lower="-2.7576" upper="2.7576" effort="3.3" velocity="3.14" />
+    <limit lower="-2.7911" upper="2.7911" effort="3.3" velocity="3.14" />
   </joint>
 
   <joint name="joint5" type="revolute">
@@ -248,7 +248,7 @@
     <parent link="Link4" />
     <child link="Link5" />
     <axis xyz="0 1 0" />
-    <limit lower="-1.5359" upper="1.5359" effort="3.3" velocity="3.14" />
+    <limit lower="-1.57" upper="1.57" effort="3.3" velocity="3.14" />
   </joint>
   
   <joint name="joint6" type="revolute">

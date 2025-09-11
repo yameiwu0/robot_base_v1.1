@@ -31,12 +31,13 @@ class RobotCanDriver : public CanReceiverDriver, public CanSenderDriver {
             std::optional<float> pos = std::nullopt, 
             std::optional<float> vel = std::nullopt, 
             std::optional<float> eff = std::nullopt);
-        void send_gripper_control(uint8_t gripper_type, double position, double velocity, double effort);
+        void send_gripper_control(uint8_t gripper_type, double position, double velocity, double effort, const uint8_t *data, uint8_t data_length);
         void send_motor_feedback_request(uint8_t motor_id, std::optional<MotorFeedbackType> type = std::nullopt);
         void send_function_op_code(uint8_t motor_id, FuncOpCode op_code);
         void send_param_write(uint8_t motor_id, ParamAddr param_addr, int32_t param_data);
         void send_param_write(uint8_t motor_id, ParamAddr param_addr, float param_data);
         void send_param_read(uint8_t motor_id, ParamAddr param_addr);
+        void send_debug_param_read(uint8_t motor_id, DebugParamAddr param_addr);
         void send_debug_param_write(uint8_t motor_id,DebugParamAddr param_addr, int32_t param_data); 
         void send_debug_param_write(uint8_t motor_id,DebugParamAddr param_addr, float param_data); 
         void send_button();

@@ -15,7 +15,11 @@ target_include_directories(example PRIVATE
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
 ament_target_dependencies(example rclcpp std_msgs geometry_msgs robot_interfaces Eigen3)
-
+add_executable(motor_pub src/motor_pub.cpp)
+ament_target_dependencies(motor_pub rclcpp robot_interfaces)
+install(TARGETS
+  motor_pub
+  DESTINATION lib/${PROJECT_NAME})
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights

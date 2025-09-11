@@ -92,7 +92,7 @@
     <child
       link="Link1" />
     <axis
-      xyz="0 0 -1" />
+      xyz="0 0 1" />
     <limit
       lower="-2.967"
       upper="2.967"
@@ -150,7 +150,7 @@
     <child
       link="Link2" />
     <axis
-      xyz="1 0 0" />
+      xyz="-1 0 0" />
     <limit
       lower="-1.5708"
       upper="1.5708"
@@ -208,7 +208,7 @@
     <child
       link="Link3" />
     <axis
-      xyz="1 0 0" />
+      xyz="-1 0 0" />
     <limit
       lower="-1.5708"
       upper="1.5708"
@@ -266,7 +266,7 @@
     <child
       link="Link4" />
     <axis
-      xyz="0 0 -1" />
+      xyz="0 0 1" />
     <limit
       lower="-2.967"
       upper="2.967"
@@ -324,7 +324,7 @@
     <child
       link="Link5" />
     <axis
-      xyz="0.999029492407695 0.0440462631718193 0" />
+      xyz="-0.999029492407695 0.0440462631718193 0" />
     <limit
       lower="-1.5708"
       upper="1.5708"

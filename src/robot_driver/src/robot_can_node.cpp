@@ -12,8 +12,7 @@ RobotCanNode::RobotCanNode(const std::string& node_name) : Node(node_name) {
     );
 
     motor_control_sub_ = this->create_subscription<robot_interfaces::msg::RobotControlMsg>(
-        "motor_control_msg", 10, std::bind(&RobotCanNode::motor_control_callback, this, std::placeholders::_1)
-    );
+        "motor_control_msg", 10, std::bind(&RobotCanNode::motor_control_callback, this, std::placeholders::_1));
     gripper_control_sub_ = this->create_subscription<robot_interfaces::msg::GripperControl>(
         "gripper_control_msg", 10, std::bind(&RobotCanNode::gripper_control_callback, this, std::placeholders::_1)
     );
@@ -34,8 +33,11 @@ RobotCanNode::RobotCanNode(const std::string& node_name) : Node(node_name) {
         "button_status_cmd", 10, std::bind(&RobotCanNode::button_status_callback, this, std::placeholders::_1)
     );
 
-    // motor_parameter_get_sub_ = this->create_subscription<std_msgs::msg::UInt8>(
-    //     "motor_parameter_get", 10, std::bind(&RobotCanNode::motor_parameter_get_callback, this, std::placeholders::_1));
+    motor_parameter_get_sub_ = this->create_subscription<std_msgs::msg::UInt8>(
+         "motor_parameter_get", 10, std::bind(&RobotCanNode::motor_parameter_get_callback, this, std::placeholders::_1));
+
+    debug_parameter_get_sub_ = this->create_subscription<std_msgs::msg::UInt8>(
+        "debug_parameter_get", 10, std::bind(&RobotCanNode::debug_parameter_get_callback, this, std::placeholders::_1));
 
     joint_state_pub_   = this->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
     joint_state_timer_ = this->create_wall_timer(
@@ -79,7 +81,10 @@ void RobotCanNode::motor_control_callback(const robot_interfaces::msg::RobotCont
 
 
 void RobotCanNode::gripper_control_callback(const robot_interfaces::msg::GripperControl::SharedPtr msg) {
-    can_driver_->send_gripper_control(msg->type, msg->position, msg->velocity, msg->effort);
+    const uint8_t *data_ptr = msg->data.empty() ? nullptr : msg->data.data();
+    uint8_t data_len = static_cast<uint8_t>(msg->data.size());
+    RCLCPP_INFO(this->get_logger(), "data_len %d", data_len);
+    can_driver_->send_gripper_control(msg->type, msg->position, msg->velocity, msg->effort, data_ptr, data_len);
 }
 
 void RobotCanNode::disable_motor(uint8_t motor_id) {
@@ -164,18 +169,51 @@ void RobotCanNode::motor_parameter_set_callback(const robot_interfaces::msg::Gen
     }
 }
 
-// void RobotCanNode::motor_parameter_get_callback(const std_msgs::msg::UInt8 msg)
-// {
-//     uint8_t id = msg.data;
-//     can_driver_->send_param_read(id, motor_driver::ParamAddr::SYS_CAN_ID_BASE);
-//     std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    
-// }
-
+void RobotCanNode::motor_parameter_get_callback(const std_msgs::msg::UInt8 msg)
+{
+    uint8_t id = msg.data;
+    can_driver_->send_param_read(id, motor_driver::ParamAddr::SYS_CAN_ID_BASE);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_param_read(id, motor_driver::ParamAddr::LIMIT_POS_FLAG);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_param_read(id, motor_driver::ParamAddr::LIMIT_POS_MAX);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_param_read(id, motor_driver::ParamAddr::LIMIT_POS_MIN);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_param_read(id, motor_driver::ParamAddr::LIMIT_VELOCITY_MAX);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_param_read(id, motor_driver::ParamAddr::LIMIT_VELOCITY_ACC_T1);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_param_read(id, motor_driver::ParamAddr::LIMIT_CURRENT_MAX);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_param_read(id, motor_driver::ParamAddr::LIMIT_VELOCITY_ACC_T3);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+}
+void RobotCanNode::debug_parameter_get_callback(const std_msgs::msg::UInt8 msg)
+{
+    uint8_t id = msg.data;
+    can_driver_->send_debug_param_read(id, motor_driver::DebugParamAddr::SYS_PN_3);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_debug_param_read(id, motor_driver::DebugParamAddr::SYS_PN_2);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_debug_param_read(id, motor_driver::DebugParamAddr::SYS_PN_1);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_debug_param_read(id, motor_driver::DebugParamAddr::SYS_PN_0);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_debug_param_read(id, motor_driver::DebugParamAddr::SYS_SN_3);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_debug_param_read(id, motor_driver::DebugParamAddr::SYS_SN_2);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_debug_param_read(id, motor_driver::DebugParamAddr::SYS_SN_1);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    can_driver_->send_debug_param_read(id, motor_driver::DebugParamAddr::SYS_SN_0);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+}
 void RobotCanNode::debug_parameter_set_callback(const robot_interfaces::msg::GenericMotorParameter::SharedPtr msg) {
-    auto param = static_cast<motor_driver::DebugParamAddr>(msg->command_type);
-    uint8_t id = msg->motor_id;
+    auto    param = static_cast<motor_driver::DebugParamAddr>(msg->command_type);
+    uint8_t id    = msg->motor_id;
     write_debug_param(id,param,msg->float_value);
+    RCLCPP_INFO(this->get_logger(), "joint %d  param %u  value: %lf is write!", id, static_cast<unsigned int> (param), msg->float_value);
 }
 void RobotCanNode::motor_operation_set_callback(const robot_interfaces::msg::GenericMotorOperation::SharedPtr msg) {
     auto op = static_cast<motor_driver::FuncOpCode>(msg->op_code);

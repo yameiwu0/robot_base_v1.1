@@ -27,6 +27,7 @@ class RobotCanNode : public rclcpp::Node {
         explicit RobotCanNode(const std::string& node_name);
 
     private:
+        //rclcpp::QoS qos;
         void motor_cmd_callback(const sensor_msgs::msg::JointState::SharedPtr msg);
         void motor_control_callback(const robot_interfaces::msg::RobotControlMsg::SharedPtr msg);
         void publish_joint_states();
@@ -45,6 +46,8 @@ class RobotCanNode : public rclcpp::Node {
         void send_op_and_save(uint8_t motor_id, motor_driver::FuncOpCode op_code);
         void write_debug_param(uint8_t motor_id,motor_driver::DebugParamAddr addr, int32_t int_value);
         void write_debug_param(uint8_t motor_id,motor_driver::DebugParamAddr addr, float float_value);
+        void motor_parameter_get_callback(const std_msgs::msg::UInt8 msg);
+        void debug_parameter_get_callback(const std_msgs::msg::UInt8 msg);
         rclcpp::Subscription<robot_interfaces::msg::RobotControlMsg>::SharedPtr motor_control_sub_;
         rclcpp::Subscription<robot_interfaces::msg::GripperControl>::SharedPtr gripper_control_sub_;
         rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_state_sub_;
@@ -61,6 +64,8 @@ class RobotCanNode : public rclcpp::Node {
         rclcpp::Subscription<robot_interfaces::msg::GenericMotorParameter>::SharedPtr motor_parameter_sub_;
         rclcpp::Subscription<robot_interfaces::msg::GenericMotorOperation>::SharedPtr motor_operation_sub_;
         rclcpp::Subscription<robot_interfaces::msg::GenericMotorParameter>::SharedPtr debug_parameter_sub_;
+        rclcpp::Subscription<std_msgs::msg::UInt8>::SharedPtr motor_parameter_get_sub_;
+        rclcpp::Subscription<std_msgs::msg::UInt8>::SharedPtr debug_parameter_get_sub_;
         rclcpp::Subscription<std_msgs::msg::UInt8>::SharedPtr button_status_sub_;
         std::shared_ptr<motor_driver::RobotCanDriver> can_driver_;
         std::queue<MotorRequestTask> motor_request_queue_;

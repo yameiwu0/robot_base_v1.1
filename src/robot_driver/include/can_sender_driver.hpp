@@ -41,7 +41,8 @@ class CanSenderDriver {
         GenericCanTxPacket build_param_read(uint8_t motor_id, ParamAddr param_addr);
         GenericCanTxPacket build_param_write(uint8_t motor_id, ParamAddr param_addr, int32_t param_data);
         GenericCanTxPacket build_param_write(uint8_t motor_id, ParamAddr param_addr, float param_data);
-        GenericCanTxPacket build_debug_param_write(uint8_t motor_id,DebugParamAddr param_addr, int32_t param_data);
+        GenericCanTxPacket build_debug_param_read(uint8_t motor_id, DebugParamAddr param_addr);
+        GenericCanTxPacket build_debug_param_write(uint8_t motor_id, DebugParamAddr param_addr, int32_t param_data);
         GenericCanTxPacket build_debug_param_write(uint8_t motor_id,DebugParamAddr param_addr, float param_data);
         GenericCanTxPacket build_motor_control(
             uint8_t motor_id,
@@ -58,8 +59,7 @@ class CanSenderDriver {
             uint8_t motor_id, 
             std::optional<uint8_t> data_type = std::nullopt, 
             std::optional<uint8_t> motor_req_method = std::nullopt);
-        GenericCanTxPacket build_gripper_control(uint8_t gripper_type, uint8_t position, uint8_t velocity, uint8_t effort);
-
+        GenericCanTxPacket build_gripper_control(uint8_t gripper_type, uint8_t position, uint8_t velocity, uint8_t effort, const uint8_t* data, uint8_t data_length);
         void send_packet(const GenericCanTxPacket& packet);
     private:
         std::unique_ptr<SocketCanSender> sender_;

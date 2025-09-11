@@ -90,6 +90,29 @@ GenericCanTxPacket CanSenderDriver::build_param_write(uint8_t motor_id, ParamAdd
     return packet;
 }
 
+GenericCanTxPacket CanSenderDriver::build_debug_param_read(uint8_t motor_id, DebugParamAddr param_addr)
+{
+    GenericCanTxPacket packet;
+    packet.canid = std::make_unique<CanId>(motor_id + static_cast<uint32_t>(CommandType_Tx::DUBUG_PARAM), 0, FrameType::DATA, ExtendedFrame);
+    packet.use_canfd = use_canfd_;
+    if (use_canfd_)
+    {
+        packet.data.resize(4, 0);
+        packet.data[0] = 0x03;
+        packet.data[1] = static_cast<uint8_t>(OperationMethod::READ);
+        packet.data[2] = static_cast<uint8_t>(param_addr) >> 8;
+        packet.data[3] = static_cast<uint8_t>(param_addr);
+    }
+    else
+    {
+        packet.data.resize(3, 0);
+        packet.data[0] = static_cast<uint8_t>(OperationMethod::READ);
+        packet.data[1] = static_cast<uint8_t>(param_addr) >> 8;
+        packet.data[2] = static_cast<uint8_t>(param_addr);
+    }
+    return packet;
+}
+
 GenericCanTxPacket CanSenderDriver::build_debug_param_write(uint8_t motor_id,DebugParamAddr param_addr, int32_t param_data) 
 {
     GenericCanTxPacket packet;
@@ -200,7 +223,7 @@ GenericCanTxPacket CanSenderDriver::build_motor_control(uint8_t motor_id, MotorE
             }
             case MotorControlMode::SPEED_MODE: {
                 if (vel) {
-                    converter.f = *vel;
+                    converter.f = *vel * 180.0f / PI;
                     for (int i = 0; i < 4; ++i) packet.data[7 + i] = converter.u >> (24 - i * 8);
                 }
                 break;
@@ -275,40 +298,57 @@ GenericCanTxPacket CanSenderDriver::build_motor_status_req(uint8_t motor_id, std
 }
 
 
-GenericCanTxPacket CanSenderDriver::build_gripper_control(uint8_t gripper_type, uint8_t position, uint8_t velocity, uint8_t effort) {
+GenericCanTxPacket CanSenderDriver::build_gripper_control(uint8_t gripper_type, uint8_t position, uint8_t velocity, uint8_t effort, const uint8_t* data, uint8_t data_length) {
     GenericCanTxPacket packet;
     RCLCPP_INFO(rclcpp::get_logger("can_sender_driver"),"gripper_type %d",gripper_type);
     packet.use_canfd = use_canfd_;
-    packet.data.resize(8,0);
+    
     switch (gripper_type)
     {
-        case static_cast<uint32_t>(Gripper_Type::OmniPicker):
+        case static_cast<uint8_t>(Gripper_Type::OmniPicker):
         {
-            packet.canid = std::make_unique<CanId>(SEND_GRIPPER_ID, 0, FrameType::DATA, ExtendedFrame);        
+            packet.data.resize(8, 0);
+            packet.canid = std::make_unique<CanId>(CANFD_2_RS485_ID, 0, FrameType::DATA, ExtendedFrame);
+            packet.data[0] = 0x01;
+            send_packet(packet);
+            packet.canid = std::make_unique<CanId>(SEND_GRIPPER_ID, 0, FrameType::DATA, ExtendedFrame);
             OmniPicker_Frame ominipicker_frame(position, velocity, effort, 0xFF, 0xFF);
+            
             std::copy(ominipicker_frame.getDataPtr(), ominipicker_frame.getDataPtr() + 8, packet.data.begin());
             break;
         }
-        case static_cast<uint32_t>(Gripper_Type::PGC_Gripper):
+        case static_cast<uint8_t>(Gripper_Type::PGC_Gripper):
         {
+            packet.data.resize(8, 0);
+            packet.canid = std::make_unique<CanId>(CANFD_2_RS485_ID, 0, FrameType::DATA, ExtendedFrame);
+            packet.data[0] = 0x01;
+            send_packet(packet);
             packet.canid = std::make_unique<CanId>(SEND_GRIPPER_ID, 0, FrameType::DATA, ExtendedFrame);
             PGC_Gripper pgc_gripper_frame(velocity, effort, position);
             std::copy(pgc_gripper_frame.getDataPtr(), pgc_gripper_frame.getDataPtr() + 8, packet.data.begin());
             break;
         }
-        case static_cast<uint32_t>(Gripper_Type::Raw_Frame):
+        case static_cast<uint8_t>(Gripper_Type::Raw_Frame):
         {
+            packet.canid = std::make_unique<CanId>(CANFD_2_RS485_ID, 0, FrameType::DATA, ExtendedFrame);
+            packet.data.resize(data_length + 6, 0);
+            packet.data[0] = 0x02;
+            send_packet(packet);
+            packet.canid = std::make_unique<CanId>(CANFD_2_RS485_ID, 0, FrameType::DATA, ExtendedFrame);
+            Canfd_485_Raw_Frame canfd_485_raw_frame(data, data_length, true);
+            std::copy(canfd_485_raw_frame.getDataPtr(), canfd_485_raw_frame.getDataPtr() + canfd_485_raw_frame.getDataLength(), packet.data.begin());
             break;
         }
 
         default:
-        break;
+            break;
     }
     return packet;
 }
 
 
-CanSenderDriver::CanSenderDriver(const std::string& device, bool use_canfd) : use_canfd_(use_canfd) {
+CanSenderDriver::CanSenderDriver(const std::string &device, bool use_canfd) : use_canfd_(use_canfd)
+{
     sender_ = std::make_unique<SocketCanSender>(device, use_canfd);
 }
 

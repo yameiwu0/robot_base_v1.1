@@ -63,7 +63,7 @@ void StateMachine::joint_states_callback(const sensor_msgs::msg::JointState::Sha
 
         teach_bag_writer_->write(serialized_msg);
 
-        RCLCPP_INFO(this->get_logger(), "JointState recorded...");
+        //RCLCPP_INFO(this->get_logger(), "JointState recorded...");
     }
 }
 
@@ -87,6 +87,7 @@ void StateMachine::working_mode_callback(const std_msgs::msg::UInt8::SharedPtr m
     case TEACH:
     { // 记录轨迹，可以通过键盘给定机械臂六个关节的期望位置
         RCLCPP_INFO(this->get_logger(), "Robot arm is at TEACH mode!");
+        gravity_sub = this->create_subscription<sensor_msgs::msg::JointState>("gravity_torque", 10, std::bind(&StateMachine::gravity_callback, this, std::placeholders::_1));
         for (size_t i = 1; i <= 6; ++i)
         {
             debug_param_msg.motor_id = i;
@@ -99,13 +100,24 @@ void StateMachine::working_mode_callback(const std_msgs::msg::UInt8::SharedPtr m
             debug_param_msg_pub->publish(debug_param_msg);
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
-        gravity_sub = this->create_subscription<sensor_msgs::msg::JointState>("gravity_torque", 10, std::bind(&StateMachine::gravity_callback, this, std::placeholders::_1));
+        
         //current_action_sub_ = this->create_subscription<std_msgs::msg::String>("teach_action", 10, std::bind(&StateMachine::teach_action_callback, this, std::placeholders::_1));
         break;
     }
-    case TEACHREPEAT:
+    case TEACHREPEAT: 
     {
-        RCLCPP_INFO(this->get_logger(), "Robot arm is at TEACHRP mode!");
+        robot_interfaces::msg::RobotControlMsg rbt_ctrl_msg;
+        rbt_ctrl_msg.motor_enable_flag.resize(6);
+        rbt_ctrl_msg.motor_mode.resize(6);
+        rbt_ctrl_msg.velocity.resize(6);
+        rbt_ctrl_msg.effort.resize(6);
+        for (size_t i = 0; i < rbt_ctrl_msg.motor_mode.size(); ++i)
+        {
+            rbt_ctrl_msg.motor_enable_flag[i] = true;
+            rbt_ctrl_msg.motor_mode[i] = EFFORT_POSITION_MODE;
+        }
+        rbt_ctrl_msg.position = latest_joint_states_->position;
+        motor_msg_pub->publish(rbt_ctrl_msg);
         for (size_t i = 1; i <= 6; ++i)
         {
             debug_param_msg.motor_id = i;
@@ -118,8 +130,9 @@ void StateMachine::working_mode_callback(const std_msgs::msg::UInt8::SharedPtr m
             debug_param_msg_pub->publish(debug_param_msg);
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
+        
         break;
-    }
+    } 
     case BACKTOINITIAL:
     { // 回到开始运动的初始位置
         std::vector<double> target_joint_positions = {0.0f, 0.43633f, 0.43633f, 0.0f, 0.0f, 0.0f};
@@ -465,7 +478,8 @@ bool delete_directory_and_contents(const std::string& dir_path) {
 }
 void StateMachine::teach_action_callback(const std_msgs::msg::String::SharedPtr msg)
 {
-    if (current_mode_ != TEACH)
+    RCLCPP_WARN(this->get_logger(), "cur_mode:%d", current_mode_);
+    if ((current_mode_ != TEACH) && (current_mode_ != TEACH_STOP))
         return;
 
     if (latest_joint_states_->position.empty())
@@ -553,26 +567,48 @@ void StateMachine::teach_repeat_callback(const std_msgs::msg::String::SharedPtr 
     ws_path = ws_path.parent_path();
 
     std::string full_path = ws_path.string() + "/config/" + msg->data;
-
+    std_msgs::msg::UInt8 button_msg;
     if (!std::filesystem::exists(full_path))
     {
         RCLCPP_ERROR(this->get_logger(), "Rosbag file does not exist: %s", full_path.c_str());
+        button_msg.data = true;
+        button_states_pub->publish(button_msg);
+        return;
+    }
+    if (!std::filesystem::exists(full_path + "/metadata.yaml"))
+    {
+        RCLCPP_ERROR(this->get_logger(), "Rosbag directory invalid: %s", full_path.c_str());
+        button_msg.data = true;
+        button_states_pub->publish(button_msg);
         return;
     }
 
     if (!play_bag_reader_)
     {
         play_bag_reader_ = std::make_unique<rosbag2_cpp::Reader>();
-        play_bag_reader_->open(
-            rosbag2_cpp::StorageOptions{full_path, "sqlite3"},
-            rosbag2_cpp::ConverterOptions{"", ""});
+        try
+        {
+            play_bag_reader_ = std::make_unique<rosbag2_cpp::Reader>();
+            play_bag_reader_->open(
+                rosbag2_cpp::StorageOptions{full_path, "sqlite3"},
+                rosbag2_cpp::ConverterOptions{"", ""});
+        }
+        catch (const std::exception &e)
+        {
+            RCLCPP_ERROR(this->get_logger(), "Error opening rosbag: %s", e.what());
+            play_bag_reader_.reset();
+            button_msg.data = true;
+            button_states_pub->publish(button_msg);
+            return;
+        }
 
         RCLCPP_INFO(this->get_logger(), "Playing trajectory from rosbag: %s", full_path.c_str());
+
     }
 
     sensor_msgs::msg::JointState start_joint_state;
     bool first_joint_state_received = false;
-
+   
     while (play_bag_reader_->has_next())
     {
         auto serialized_msg = play_bag_reader_->read_next();
@@ -591,9 +627,10 @@ void StateMachine::teach_repeat_callback(const std_msgs::msg::String::SharedPtr 
         // Take the first joint_state point as the started point
         if (!first_joint_state_received)
         {
+           
             start_joint_state = joint_state_msg;
             first_joint_state_received = true;
-
+	        
             kinematics_->moveToJointPositions(start_joint_state.position);
 
             rclcpp::sleep_for(std::chrono::milliseconds(1000));
@@ -617,7 +654,7 @@ void StateMachine::teach_repeat_callback(const std_msgs::msg::String::SharedPtr 
     play_bag_reader_->close();
     play_bag_reader_.reset();
     //send button status to 
-    std_msgs::msg::UInt8 button_msg;
+   
     button_msg.data = true;
     RCLCPP_INFO(this->get_logger(), "teach repeat finished...");
     button_states_pub->publish(button_msg);
@@ -864,6 +901,7 @@ void StateMachine::gripper_action_callback(const robot_interfaces::msg::GripperC
 {
     if (current_mode_ != GRIPPERCONTROL)
         return;
+    RCLCPP_WARN(this->get_logger(), "Gripper_Pose startpublished.");
     gripper_msg_pub->publish(*msg);
     RCLCPP_WARN(this->get_logger(), "Gripper_Pose published.");
 }

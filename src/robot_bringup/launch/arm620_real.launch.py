@@ -20,11 +20,6 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_sdk'), 'launch', 'robot_sdk.launch.py'))
     )
 
-
-    robot_current_state_get = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_sdk'), 'launch', 'robot_state_get.launch.py'))
-    )
-
     robot_description = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_description'), 'launch', 'arm620_display.launch.py'))
     )
@@ -48,7 +43,6 @@ def generate_launch_description():
     return LaunchDescription([
         robot_driver,
         robot_func,
-        robot_current_state_get,
         robot_description,
         robot_control,
         robot_moveit_config,

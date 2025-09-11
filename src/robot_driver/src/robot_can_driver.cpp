@@ -55,8 +55,8 @@ void RobotCanDriver::send_motor_control(uint8_t motor_id, MotorEnableMode enable
     send_packet(frame);
 }
 
-void RobotCanDriver::send_gripper_control(uint8_t gripper_type, double position, double velocity, double effort) {
-    auto frame = build_gripper_control(gripper_type, position, velocity, effort); 
+void RobotCanDriver::send_gripper_control(uint8_t gripper_type, double position, double velocity, double effort, const uint8_t* data, uint8_t data_length){
+    auto frame = build_gripper_control(gripper_type, position, velocity, effort, data, data_length); 
     send_packet(frame);
 }
 
@@ -97,6 +97,11 @@ void RobotCanDriver::send_debug_param_write(uint8_t motor_id,DebugParamAddr para
 }
 void RobotCanDriver::send_param_read(uint8_t motor_id, ParamAddr param_addr) {
     GenericCanTxPacket frame = build_param_read(motor_id, param_addr);
+    send_packet(frame);
+}
+void RobotCanDriver::send_debug_param_read(uint8_t motor_id, DebugParamAddr param_addr)
+{
+    GenericCanTxPacket frame = build_debug_param_read(motor_id, param_addr);
     send_packet(frame);
 }
 void RobotCanDriver::send_button(){

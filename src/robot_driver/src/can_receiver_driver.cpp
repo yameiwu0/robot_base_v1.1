@@ -101,6 +101,60 @@ void CanReceiverParser::parse(const CanId& can_id, const std::vector<uint8_t>& r
             }
             break;
         }
+        case static_cast<uint32_t>(CommandType_Rx::DUBUG_PARAM):
+        {
+            FloatUintConverter converter;
+
+            uint8_t offset = use_canfd_ ? 1 : 0;
+            uint8_t rw_mode = use_canfd_ ? rx_data[1] : rx_data[0];
+            uint16_t param_addr = (rx_data[offset + 1] << 8) | rx_data[offset + 2];
+            uint8_t type = rx_data[offset + 3];
+            converter.u = (static_cast<uint32_t>(rx_data[offset + 4]) << 24) |
+                          (static_cast<uint32_t>(rx_data[offset + 5]) << 16) |
+                          (static_cast<uint32_t>(rx_data[offset + 6]) << 8) |
+                          (static_cast<uint32_t>(rx_data[offset + 7]));
+
+            const char *type_str = (type == 1) ? "(int)" : (type == 2) ? "(float)"
+                                                                       : "(unknown)";
+
+            if (rw_mode == static_cast<uint8_t>(OperationMethod::READ))
+            {
+                if (type == 0x01)
+                {
+                    if (param_addr < static_cast<uint16_t> (motor_driver::DebugParamAddr::SERVO_MIX_KP))
+                    {
+                        std::string chars;
+                        for (size_t i = 3; i < rx_data.size(); ++i)
+                        {
+                            chars += static_cast<char>(rx_data[i]);
+                        }
+                        RCLCPP_INFO(logger, "Read DEBUG parameter %u %s, value: %s ", param_addr, type_str,
+                                    chars.c_str());
+                    }
+                    else
+                    {
+                        RCLCPP_INFO(logger, "Read DEBUG parameter %u %s, value: %d", param_addr, type_str, static_cast<int32_t>(converter.u));
+                    }
+                        
+                }
+                else if (type == 0x02)
+                {
+                    RCLCPP_INFO(logger, "Read DEBUG parameter %u %s, value: %f", param_addr, type_str, converter.f);
+                }
+            }
+            else if (rw_mode == static_cast<uint8_t>(OperationMethod::WRITE))
+            {
+                if (type == 0x01)
+                {
+                    RCLCPP_INFO(logger, "Write DEBUG parameter %u %s, value: %d", param_addr, type_str, static_cast<int32_t>(converter.u));
+                }
+                else if (type == 0x02)
+                {
+                    RCLCPP_INFO(logger, "Write DEBUG parameter %u %s, value: %f", param_addr, type_str, converter.f);
+                }
+            }
+            break;
+        }
         default: break;
     }
 }

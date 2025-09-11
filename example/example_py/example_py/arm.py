@@ -29,6 +29,7 @@ class WorkMode(IntEnum):
     USERPARAMGET            = 15
     TEACHSTOP               = 16
     JOINT_PRINT             = 17
+    JOINT_STOP              = 18
     
 
 class Arm(Node):
@@ -39,22 +40,26 @@ class Arm(Node):
             self.get_logger().info('Waiting for service...')
         self.req = SdkRecv.Request()
         self.res = SdkRecv.Response()
-
+        
+    def ResetArm(self):
+        self.req.working_mode = WorkMode.BACKTOSTART
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)
+        
     def DisableArm(self):
         self.req.working_mode = WorkMode.DISABLE
         future = self.cli.call_async(self.req)
         rclpy.spin_until_future_complete(self, future)
 
-    def ResetArm(self):
-        self.req.working_mode = WorkMode.BACKTOSTART
+    def JointCtrlArm(self,joint_idx: np.ndarray):
+        self.req.working_mode = WorkMode.JOINTCONTROL
+        self.req.joint_idx = joint_idx[0]
+        self.req.vel_dir = joint_idx[1]   
         future = self.cli.call_async(self.req)
         rclpy.spin_until_future_complete(self, future)
-    
-    def MoveWithPoseGoal(self, pose : np.ndarray):
-        if pose.size != 6:
-            print("poision command invalid")
-        self.req.working_mode = WorkMode.MOVEL
-        self.req.arm_pose_goal.data = pose.tolist()
+ 
+    def JointStop(self):
+        self.req.working_mode = WorkMode.JOINT_STOP 
         future = self.cli.call_async(self.req)
         rclpy.spin_until_future_complete(self, future)
 
@@ -65,14 +70,53 @@ class Arm(Node):
         self.req.joint_angles_goal.data = joint_angles.tolist()
         future = self.cli.call_async(self.req)
         rclpy.spin_until_future_complete(self, future)
-            
-    def GripperControl(self, gripper_cmd : np.ndarray):
-        if gripper_cmd.size != 4:
-            print("gripper_cmd length invalid")
-        self.req.working_mode = WorkMode.GRIPPERCONTROL
-        self.req.gripper_goal.data = gripper_cmd.tolist()
+        
+    def MoveWithPoseGoal(self, pose : np.ndarray):
+        if pose.size != 6:
+            print("poision command invalid")
+        self.req.working_mode = WorkMode.MOVEL
+        self.req.arm_pose_goal.data = pose.tolist()
         future = self.cli.call_async(self.req)
         rclpy.spin_until_future_complete(self, future)
+
+    def Teach(self): 
+        self.req.working_mode = WorkMode.TEACH
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)
+
+    def TeachStop(self): 
+        self.req.working_mode = WorkMode.TEACHSTOP
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)
+
+    def TeachRepeat(self): 
+        self.req.working_mode = WorkMode.TEACHREPEAT
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)
+        
+    def GripperControl(self, gripper_cmd: np.ndarray):
+        if gripper_cmd[0] != 2 and gripper_cmd.size != 4:
+            print("gripper_cmd length invalid")
+            return
+        self.req.gripper_type = int(gripper_cmd[0])
+        self.req.working_mode = WorkMode.GRIPPERCONTROL
+        if gripper_cmd[0] == 2:
+           self.req.gripper_data = gripper_cmd[1:].tolist()
+        else:
+           self.req.gripper_goal.data = gripper_cmd[1:].tolist()
+
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)
+
+    def ZeroPositionSet(self): 
+        self.req.working_mode = WorkMode.MOTORZEROPOSITIONSET
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)
+
+    def BackToInitial(self): 
+        self.req.working_mode = WorkMode.BACKTOINITIAL
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)          
         
     def UsrParamSet(self, param : np.ndarray):
         self.req.working_mode = WorkMode.USERPARAMSET
@@ -88,22 +132,34 @@ class Arm(Node):
             print("不支持的类型")
         future = self.cli.call_async(self.req)
         rclpy.spin_until_future_complete(self, future)
+       
+    def UsrParamGet(self, joint_idx : np.uint8):
+        self.req.working_mode = WorkMode.USERPARAMGET
+        self.req.joint_idx = joint_idx
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)
 
-    	         
+                 
     def JOINTPrint(self):
-    	self.req.working_mode = WorkMode.JOINT_PRINT
-    	future = self.cli.call_async(self.req)
-    	rclpy.spin_until_future_complete(self, future)
-    	
-    	if future.result() is not None:
-        	response = future.result()
-        	self.get_logger().info(f"服务调用成功: success = {response.success}")
+        self.req.working_mode = WorkMode.JOINT_PRINT
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)
         
-        	joint_angles = response.cur_joint_angles.data
-        	joint_str = ", ".join([f"{x:.3f}" for x in joint_angles])
-        	self.get_logger().info(f"当前关节角度: [{joint_str}]")
-    	else:
-        	self.get_logger().error("服务调用失败，future 无结果")
+        if future.result() is not None:
+            response = future.result()
+            self.get_logger().info(f"服务调用成功: success = {response.success}")
+        
+            joint_angles = response.cur_joint_angles.data
+            joint_str = ", ".join([f"{x:.3f}" for x in joint_angles])
+            self.get_logger().info(f"当前关节角度: [{joint_str}]")
+            
+            x, y, z, roll, pitch, yaw = response.cur_pos.data[:6]
+            self.get_logger().info(
+                f'当前位姿 - x: {x:.3f}, y: {y:.3f}, z: {z:.3f}, '
+                f'roll: {roll:.3f}, pitch: {pitch:.3f}, yaw: {yaw:.3f}'
+            )
+        else:
+            self.get_logger().error("服务调用失败，future 无结果")          
 
     def SwitchWorkMode(work_mode : WorkMode):
         pass

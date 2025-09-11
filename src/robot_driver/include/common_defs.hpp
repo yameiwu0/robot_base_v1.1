@@ -100,7 +100,18 @@ enum class ParamAddr : uint16_t {
     LIMIT_VELOCITY_ACC_T3 = 0x000F,
 
 };
-enum class DebugParamAddr : uint16_t {
+enum class DebugParamAddr : uint16_t
+{
+    SYS_HARD_VERSION = 0,
+    SYS_SOFT_VERSION = 1,
+    SYS_PN_3 = 2,
+    SYS_PN_2 = 3,
+    SYS_PN_1 = 4,
+    SYS_PN_0 = 5,
+    SYS_SN_3 = 6,
+    SYS_SN_2 = 7,
+    SYS_SN_1 = 8,
+    SYS_SN_0 = 9,
     SERVO_MIX_KP = 80,
     SERVO_MIX_KI = 81,
     SERVO_MIX_KD = 82,
