@@ -14,8 +14,11 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.parameter_descriptions import ParameterValue
 
 def generate_launch_description():
-    moveit_config = MoveItConfigsBuilder("arm620", package_name="arm620_config").to_moveit_configs() 
-
+    moveit_config = (
+        MoveItConfigsBuilder("arm620", package_name="arm620_config")
+        .planning_pipelines(pipelines=["ompl"])
+        .to_moveit_configs()
+    ) 
     ld = LaunchDescription()
 
     # 启动move_group

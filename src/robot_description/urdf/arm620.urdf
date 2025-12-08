@@ -5,17 +5,17 @@
     name="base_link">
     <inertial>
       <origin
-        xyz="0.00052367 6.0199E-05 0.042443"
+        xyz="-3.493E-05 1.9321E-08 0.041738"
         rpy="0 0 0" />
       <mass
         value="1.235" />
       <inertia
-        ixx="0.00043072"
-        ixy="-1.3655E-07"
-        ixz="4.4171E-06"
-        iyy="0.0004269"
-        iyz="2.0594E-07"
-        izz="0.00043038" />
+        ixx="0.00069305"
+        ixy="-2.4629E-09"
+        ixz="-7.7538E-07"
+        iyy="0.00069224"
+        iyz="1.1986E-09"
+        izz="0.00059207" />
     </inertial>
     <visual>
       <origin
@@ -28,7 +28,7 @@
       <material
         name="">
         <color
-          rgba="0.79216 0.81961 0.93333 1" />
+          rgba="1 1 1 1" />
       </material>
     </visual>
     <collision>
@@ -45,17 +45,17 @@
     name="Link1">
     <inertial>
       <origin
-        xyz="-0.0075057 7.1176E-05 0.059925"
+        xyz="0.0083082 -9.0414E-07 0.066279"
         rpy="0 0 0" />
       <mass
         value="1.0225" />
       <inertia
-        ixx="0.00036406"
-        ixy="-4.5894E-07"
-        ixz="1.5813E-05"
-        iyy="0.00031581"
-        iyz="-3.6892E-09"
-        izz="0.00023865" />
+        ixx="0.00033468"
+        ixy="-1.0629E-08"
+        ixz="-6.9769E-06"
+        iyy="0.0002898"
+        iyz="-1.0465E-08"
+        izz="0.00026359" />
     </inertial>
     <visual>
       <origin
@@ -68,7 +68,7 @@
       <material
         name="">
         <color
-          rgba="0.79216 0.81961 0.93333 1" />
+          rgba="1 1 1 1" />
       </material>
     </visual>
     <collision>
@@ -85,7 +85,7 @@
     name="joint1"
     type="revolute">
     <origin
-      xyz="0 0 0.085"
+      xyz="0 0 0.084"
       rpy="0 0 0" />
     <parent
       link="base_link" />
@@ -103,17 +103,17 @@
     name="Link2">
     <inertial>
       <origin
-        xyz="0.035404 0.024483 0.17643"
+        xyz="1.6176E-06 0.19554 -0.0019139"
         rpy="0 0 0" />
       <mass
         value="1.925" />
       <inertia
-        ixx="0.0080842"
-        ixy="-1.1059E-05"
-        ixz="-7.7317E-05"
-        iyy="0.0081095"
-        iyz="-0.0010283"
-        izz="0.00084637" />
+        ixx="0.0092613"
+        ixy="2.9244E-08"
+        ixz="-6.7107E-09"
+        iyy="0.00075528"
+        iyz="-1.5539E-05"
+        izz="0.0090845" />
     </inertial>
     <visual>
       <origin
@@ -126,7 +126,7 @@
       <material
         name="">
         <color
-          rgba="0.79216 0.81961 0.93333 1" />
+          rgba="1 1 1 1" />
       </material>
     </visual>
     <collision>
@@ -143,14 +143,14 @@
     name="joint2"
     type="revolute">
     <origin
-      xyz="-0.036 0 0.067718"
-      rpy="0 0 0" />
+      xyz="0 0 0.068718"
+      rpy="1.5708 0 -1.5708" />
     <parent
       link="Link1" />
     <child
       link="Link2" />
     <axis
-      xyz="-1 0 0" />
+      xyz="0 0 -1" />
     <limit
       lower="-1.5708"
       upper="1.5708"
@@ -161,17 +161,17 @@
     name="Link3">
     <inertial>
       <origin
-        xyz="0.025694 2.1773E-06 0.079594"
+        xyz="1.8251E-05 -0.073691 0.010704"
         rpy="0 0 0" />
       <mass
-        value="0.7" />
+        value="0.73" />
       <inertia
-        ixx="0.00061957"
-        ixy="-3.6043E-08"
-        ixz="-0.00012578"
-        iyy="0.00066145"
-        iyz="5.9379E-08"
-        izz="0.00016394" />
+        ixx="0.00059318"
+        ixy="1.2073E-07"
+        ixz="1.9423E-08"
+        iyy="0.00015563"
+        iyz="-0.00011324"
+        izz="0.00055379" />
     </inertial>
     <visual>
       <origin
@@ -184,7 +184,7 @@
       <material
         name="">
         <color
-          rgba="0.79216 0.81961 0.93333 1" />
+          rgba="1 1 1 1" />
       </material>
     </visual>
     <collision>
@@ -201,14 +201,14 @@
     name="joint3"
     type="revolute">
     <origin
-      xyz="0.000899743568038784 0.0412099285849817 0.297408479803494"
-      rpy="0 0 0" />
+      xyz="0 0.30025 0"
+      rpy="-3.1416 0 0" />
     <parent
       link="Link2" />
     <child
       link="Link3" />
     <axis
-      xyz="-1 0 0" />
+      xyz="0 0 1" />
     <limit
       lower="-1.5708"
       upper="1.5708"
@@ -219,17 +219,17 @@
     name="Link4">
     <inertial>
       <origin
-        xyz="-0.005719 -0.00025446 0.052671"
+        xyz="0.0059454 2.5068E-05 0.051809"
         rpy="0 0 0" />
       <mass
         value="0.5174" />
       <inertia
-        ixx="0.00011235"
-        ixy="-3.7688E-07"
-        ixz="8.257E-06"
-        iyy="0.00012043"
-        iyz="3.9925E-07"
-        izz="8.3429E-05" />
+        ixx="0.00010342"
+        ixy="-7.9433E-09"
+        ixz="-7.9245E-06"
+        iyy="0.0001193"
+        iyz="-1.6196E-08"
+        izz="8.5637E-05" />
     </inertial>
     <visual>
       <origin
@@ -242,7 +242,7 @@
       <material
         name="">
         <color
-          rgba="0.79216 0.81961 0.93333 1" />
+          rgba="1 1 1 1" />
       </material>
     </visual>
     <collision>
@@ -259,8 +259,8 @@
     name="joint4"
     type="revolute">
     <origin
-      xyz="0.0350652560906527 0 0.156580988320696"
-      rpy="0 0 0" />
+      xyz="0 -0.15558 3.5E-05"
+      rpy="1.5708 -1.5708 0" />
     <parent
       link="Link3" />
     <child
@@ -277,17 +277,17 @@
     name="Link5">
     <inertial>
       <origin
-        xyz="0.027056 0.0012038 0.061476"
+        xyz="0.0095168 0.061153 1.0106E-05"
         rpy="0 0 0" />
       <mass
         value="0.7233" />
       <inertia
-        ixx="0.00014057"
-        ixy="-1.1596E-06"
-        ixz="-4.0305E-05"
-        iyy="0.00016613"
-        iyz="-1.8886E-06"
-        izz="0.00010858" />
+        ixx="0.00013586"
+        ixy="3.9115E-05"
+        ixz="3.3963E-08"
+        iyy="0.00010055"
+        iyz="-1.3885E-07"
+        izz="0.0001594" />
     </inertial>
     <visual>
       <origin
@@ -300,7 +300,7 @@
       <material
         name="">
         <color
-          rgba="0.79216 0.81961 0.93333 1" />
+          rgba="1 1 1 1" />
       </material>
     </visual>
     <collision>
@@ -317,14 +317,14 @@
     name="joint5"
     type="revolute">
     <origin
-      xyz="-0.0354164232543137 -0.00157688891532627 0.0632230379968818"
-      rpy="0 0 0" />
+      xyz="-3.5E-05 1.5362E-05 0.064223"
+      rpy="1.5708 0 0" />
     <parent
       link="Link4" />
     <child
       link="Link5" />
     <axis
-      xyz="-0.999029492407695 0.0440462631718193 0" />
+      xyz="1 0 0" />
     <limit
       lower="-1.5708"
       upper="1.5708"
@@ -335,17 +335,17 @@
     name="Link6">
     <inertial>
       <origin
-        xyz="0.0013356 0.0023906 0.0096805"
+        xyz="-0.0023023 0.0016027 0.010682"
         rpy="0 0 0" />
       <mass
         value="0.0953" />
       <inertia
-        ixx="1.3407E-05"
-        ixy="1.0149E-07"
-        ixz="-1.6573E-07"
-        iyy="1.3262E-05"
-        iyz="-2.3634E-07"
-        izz="2.4692E-05" />
+        ixx="1.3179E-05"
+        ixy="-9.4826E-08"
+        ixz="2.2437E-07"
+        iyy="1.3416E-05"
+        iyz="-1.8512E-07"
+        izz="2.4622E-05" />
     </inertial>
     <visual>
       <origin
@@ -358,7 +358,7 @@
       <material
         name="">
         <color
-          rgba="0.79216 0.81961 0.93333 1" />
+          rgba="1 1 1 1" />
       </material>
     </visual>
     <collision>
@@ -371,18 +371,19 @@
       </geometry>
     </collision>
   </link>
+  <link name="tool0"/>
   <joint
     name="joint6"
     type="revolute">
     <origin
-      xyz="0.0354140139062532 0.00156358274172651 0.0965519909451072"
-      rpy="0 0 0" />
+      xyz="-0.00047523 0.095552 0"
+      rpy="-1.5709 0 0" />
     <parent
       link="Link5" />
     <child
       link="Link6" />
     <axis
-      xyz="0 0 0.999999999999889" />
+      xyz="0 0 1" />
     <limit
       lower="-2.967"
       upper="2.967"
@@ -396,5 +397,9 @@
       <origin xyz="0 0 0" rpy="0 0 0" />
       <axis xyz="0 0 1" />
   </joint>
-  
+  <joint name="tool0_fixed_joint" type="fixed">
+        <parent link="Link6"/>
+        <child link="tool0"/>
+        <origin xyz="0 0 0.0" rpy="0 0 0"/>
+   </joint>
 </robot>

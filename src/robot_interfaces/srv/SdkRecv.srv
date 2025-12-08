@@ -8,6 +8,7 @@ uint8   gripper_type                    #夹爪类型
 uint8   joint_idx                       #关节序号
 uint8   vel_dir                         #转动方向
 robot_interfaces/GenericMotorParameter usr_param      #用户配置参数
+std_msgs/Float64MultiArray motion_config               # 速度配置
 ---
 # 响应部分
 bool success

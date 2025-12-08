@@ -35,7 +35,12 @@
 #include <fstream>
 #include <sstream>
 #include "robot_kinematics.hpp"
-
+#include <fstream>
+#include "robot_joint_recorder.hpp"
+#include <iomanip>
+#include <chrono>
+#include <rclcpp_action/rclcpp_action.hpp>
+#include <control_msgs/action/follow_joint_trajectory.hpp>
 #define BACKTOSTART 0
 #define DISABLE 1
 #define JOINTCONTROL 2
@@ -94,7 +99,7 @@ typedef enum {
     ORIENTATION = 0x02
 } Robotic_Arm_Move_Type_e;
 
-
+using FollowJointTrajectory = control_msgs::action::FollowJointTrajectory;
 class StateMachine : public rclcpp :: Node {
     public:
         explicit StateMachine(std::string node_name);
@@ -117,6 +122,7 @@ class StateMachine : public rclcpp :: Node {
         rclcpp::Subscription<robot_interfaces::msg::StateAction>::SharedPtr state_sd_sub_;
         rclcpp::Subscription<std_msgs::msg::String>::SharedPtr state_load_sub_;
         rclcpp::Publisher<robot_interfaces::msg::GenericMotorParameter>::SharedPtr debug_param_msg_pub;
+        rclcpp_action::Client<control_msgs::action::FollowJointTrajectory>::SharedPtr client_;
         /* JOINTCTRL mode */
         std::thread jointctrl_thread_;
         std::atomic<bool> stop_jointctrl_thread_{false};
@@ -138,6 +144,8 @@ class StateMachine : public rclcpp :: Node {
         std::atomic_bool playback_stop_flag_;
         rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_states_sub_;
         rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr gravity_sub;
+        rclcpp::Publisher<trajectory_msgs::msg::JointTrajectory>::SharedPtr raw_traj_pub_;
+        rclcpp::Publisher<std_msgs::msg::String>::SharedPtr record_pub_;
         /* SAVE / LOAD STATE mode */
 
         rclcpp::Publisher<robot_interfaces::msg::RobotControlMsg>::SharedPtr motor_msg_pub;
@@ -148,7 +156,8 @@ class StateMachine : public rclcpp :: Node {
         sensor_msgs::msg::JointState::SharedPtr latest_joint_states_;
         std::unique_ptr<rosbag2_cpp::Writer> teach_bag_writer_;
         std::unique_ptr<rosbag2_cpp::Reader> play_bag_reader_;
-        
+        std::ofstream teach_txt_file_;
+
         uint32_t current_count_;
         bool recording_;
 
@@ -161,9 +170,14 @@ class StateMachine : public rclcpp :: Node {
         void jointctrl_action_callback(const robot_interfaces::msg::KeyPressedAction::SharedPtr msg);
 
         /* CARTESIAN mode */
-        void adjust_gripper(int action);
         void cartesian_move_thread();
         void cartesian_action_callback(const robot_interfaces::msg::KeyPressedAction::SharedPtr msg);
+        std::vector<double> velocities;
+        bool use_tool_frame;
+        std::mutex velocities_mutex_;
+        rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cer_vel_pub_;
+        rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr angular_vel_sub_;
+        void angular_vel_callback(const std_msgs::msg::Float64MultiArray vel_msg);
 
         void movej_action_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg);
         void movel_action_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg);
@@ -175,6 +189,7 @@ class StateMachine : public rclcpp :: Node {
         void teach_repeat_callback(const std_msgs::msg::String::SharedPtr msg);
         void gravity_callback(const sensor_msgs::msg::JointState::SharedPtr msg);
         robot_interfaces::msg::GenericMotorParameter debug_param_msg;
+        JointRecorder recorder_;
 
         /* SAVESTATE and LOADSTATE mode */
         void save_current_state_to_db(const std::string& state_name);

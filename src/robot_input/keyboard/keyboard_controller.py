@@ -137,14 +137,56 @@ class ModeHandler:
             termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
     
     def _handle_cartesian(self):
-        print(CARTESIAN_MSG)
+
         msg = UInt8()
         msg.data = CARTESIAN
         self.node.current_mode = msg.data
         self.node.mode_pub_.publish(msg)
 
+        # Choose coordinate frame
+        print("\nPlease choose work frame:")
+        print("  0 - Base Frame")
+        print("  1 - Tool Frame")
+        print("Enter choice (0/1):")
+
+        use_tool_frame = False
         self._start_esc_listener()
 
+        # Get user input using single character read
+        fd = sys.stdin.fileno()
+        old_settings = termios.tcgetattr(fd)
+
+        try:
+            # Set terminal to raw mode to read single character
+            tty.setraw(fd)
+
+            while not self.exit_flag:
+                rlist, _, _ = select.select([sys.stdin], [], [], 0.1)
+                if self.exit_flag:
+                    return
+
+                if rlist:
+                    char = sys.stdin.read(1)
+
+                    if char == '0':
+                        use_tool_frame = False
+                        print("\r✓ Selected: Base Frame     ")
+                        break
+                    elif char == '1':
+                        use_tool_frame = True
+                        print("\r✓ Selected: Tool Frame     ")
+                        break
+                    elif char == '\x1b':  # ESC key
+                        self.exit_flag = True
+                        return
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+
+        if self.exit_flag:
+            return
+
+        print(CARTESIAN_MSG)
+        
         fd = sys.stdin.fileno()
         old_settings = termios.tcgetattr(fd)
 
@@ -157,6 +199,7 @@ class ModeHandler:
                         msg = KeyPressedAction()
                         msg.key_code = action
                         msg.is_pressed = True
+                        msg.use_tool_frame = use_tool_frame
                         self.node.cartesian_pub_.publish(msg)
                 except AttributeError:
                     pass
@@ -168,13 +211,14 @@ class ModeHandler:
                         msg = KeyPressedAction()
                         msg.key_code = action
                         msg.is_pressed = False
+                        msg.use_tool_frame = use_tool_frame
                         self.node.cartesian_pub_.publish(msg)
                 except AttributeError:
                     pass
-                
+
                 if key == pynput_keyboard.Key.esc:
                     return False
-                
+
             with pynput_keyboard.Listener(on_press=on_press, on_release=on_release) as listener:
                 listener.join()
         finally:

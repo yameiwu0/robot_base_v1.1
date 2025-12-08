@@ -26,29 +26,31 @@
 #include <geometry_msgs/msg/twist.hpp>
 #include <geometry_msgs/msg/pose_stamped.h>
 #include <sensor_msgs/msg/joint_state.hpp>
-enum  WorkingMode 
+enum WorkingMode
 {
-    BACK_TO_START           = 0,
-    DISABLE                 = 1,
-    JOINT_CONTROL           = 2,
-    CARTESIAN               = 3,
-    MOVE_J                  = 4,
-    MOVE_L                  = 5,
-    MOVE_C                  = 6,
-    TEACH                   = 7,
-    TEACH_REPEAT            = 8,
-    STATE_OPERATION         = 9,
-    LOAD_STATE              = 10,
-    BACK_TO_INITIAL         = 11,
+    BACK_TO_START = 0,
+    DISABLE = 1,
+    JOINT_CONTROL = 2,
+    CARTESIAN = 3,
+    MOVE_J = 4,
+    MOVE_L = 5,
+    MOVE_C = 6,
+    TEACH = 7,
+    TEACH_REPEAT = 8,
+    STATE_OPERATION = 9,
+    LOAD_STATE = 10,
+    BACK_TO_INITIAL = 11,
     MOTOR_ZERO_POSITION_SET = 12,
-    GRIPPER_CONTROL         = 13,
-    USER_PARAM_SET          = 14,
-    USER_PARAM_GET          = 15,
-    TEACH_STOP              = 16,
-    POSE_PRINT              = 17,
-    JOINT_STOP              = 18
+    GRIPPER_CONTROL = 13,
+    USER_PARAM_SET = 14,
+    USER_PARAM_GET = 15,
+    TEACH_STOP = 16,
+    POSE_PRINT = 17,
+    JOINT_STOP = 18,
+    SPEED_CONFIG = 19,
+    FORWARD_KINEMATICS = 20,  // 正解：关节角度->末端位姿
+    INVERSE_KINEMATICS = 21   // 逆解：末端位姿->关节角度
 };
-
 
 #define JOINT1_POSITIVE 41
 #endif

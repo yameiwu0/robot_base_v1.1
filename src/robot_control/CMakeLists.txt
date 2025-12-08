@@ -15,6 +15,7 @@ find_package(actionlib_msgs REQUIRED)
 find_package(control_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(trajectory_msgs REQUIRED)
 find_package(robot_interfaces REQUIRED)
 # find_package(sensor_msgs REQUIRED)
 
@@ -42,7 +43,9 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-add_executable(robot_control src/robot_control.cpp)
+add_executable(robot_control 
+    src/robot_control.cpp
+    src/cubic_spline.cpp)
 ament_target_dependencies(robot_control rclcpp std_msgs rclcpp_action actionlib_msgs control_msgs sensor_msgs robot_interfaces)
 
 install(TARGETS

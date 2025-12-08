@@ -3,7 +3,8 @@ uint8[] motor_mode        # 04-velocity   05-position   02-effort
 float64[] position
 float64[] velocity
 float64[] effort
-
+uint8[] kp 
+uint8[] kd 
 # Constants
 uint8 MOTOR_DISABLE = 0
 uint8 MOTOR_ENABLE = 1

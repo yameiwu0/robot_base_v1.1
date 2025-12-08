@@ -2,37 +2,46 @@
 
 StateMachine::StateMachine(std::string node_name) : Node(node_name), qos(10)
 {
-    kinematics_         = std::make_shared<RobotKinematics>();
-    current_mode_       = 0;
+    kinematics_ = std::make_shared<RobotKinematics>();
+    current_mode_ = 0;
     playback_stop_flag_ = false;
     qos.reliable();
     // arm = std::make_shared<moveit::planning_interface::MoveGroupInterface>(rclcpp::Node::SharedPtr(this), std::string("arm"));
-    mode_sub            = this->create_subscription<std_msgs::msg::UInt8>("robotic_arm_control_mode", qos, std::bind(&StateMachine::working_mode_callback, this, std::placeholders::_1));
-    jointctrl_sub_      = this->create_subscription<robot_interfaces::msg::KeyPressedAction>("jointctrl_action", qos, std::bind(&StateMachine::jointctrl_action_callback, this, std::placeholders::_1));
-    cartesian_sub_      = this->create_subscription<robot_interfaces::msg::KeyPressedAction>("cartesian_action", qos, std::bind(&StateMachine::cartesian_action_callback, this, std::placeholders::_1));
-    movej_sub_          = this->create_subscription<std_msgs::msg::Float64MultiArray>("movej_action", qos, std::bind(&StateMachine::movej_action_callback, this, std::placeholders::_1));
-    movel_sub_          = this->create_subscription<std_msgs::msg::Float64MultiArray>("movel_action", qos, std::bind(&StateMachine::movel_action_callback, this, std::placeholders::_1));
-    movec_sub_          = this->create_subscription<robot_interfaces::msg::MoveCAction>("movec_action", qos, std::bind(&StateMachine::movec_action_callback, this, std::placeholders::_1));
-    teach_sub_          = this->create_subscription<std_msgs::msg::String>("teach_action", qos, std::bind(&StateMachine::teach_action_callback, this, std::placeholders::_1));
-    gripper_sub_        = this->create_subscription<robot_interfaces::msg::GripperControl>("gripper_action", qos, std::bind(&StateMachine::gripper_action_callback, this, std::placeholders::_1));
-    teachrepeat_sub_    = this->create_subscription<std_msgs::msg::String>("teachrepeat_action", qos, std::bind(&StateMachine::teach_repeat_callback, this, std::placeholders::_1));
-    state_sd_sub_       = this->create_subscription<robot_interfaces::msg::StateAction>("sd_state_action", qos, std::bind(&StateMachine::save_delete_state_callback, this, std::placeholders::_1));
-    state_load_sub_     = this->create_subscription<std_msgs::msg::String>("loadstate_action", qos, std::bind(&StateMachine::load_state_callback, this, std::placeholders::_1));
-    joint_states_sub_   = this->create_subscription<sensor_msgs::msg::JointState>("joint_states", 10, std::bind(&StateMachine::joint_states_callback, this, std::placeholders::_1));
-    usr_param_sub_      = this->create_subscription<robot_interfaces::msg::GenericMotorParameter>("usr_param_set", 10, std::bind(&StateMachine::usr_param_callback, this, std::placeholders::_1));
-    
+    mode_sub = this->create_subscription<std_msgs::msg::UInt8>("robotic_arm_control_mode", qos, std::bind(&StateMachine::working_mode_callback, this, std::placeholders::_1));
+    jointctrl_sub_ = this->create_subscription<robot_interfaces::msg::KeyPressedAction>("jointctrl_action", qos, std::bind(&StateMachine::jointctrl_action_callback, this, std::placeholders::_1));
+    cartesian_sub_ = this->create_subscription<robot_interfaces::msg::KeyPressedAction>("cartesian_action", qos, std::bind(&StateMachine::cartesian_action_callback, this, std::placeholders::_1));
+    movej_sub_ = this->create_subscription<std_msgs::msg::Float64MultiArray>("movej_action", qos, std::bind(&StateMachine::movej_action_callback, this, std::placeholders::_1));
+    movel_sub_ = this->create_subscription<std_msgs::msg::Float64MultiArray>("movel_action", qos, std::bind(&StateMachine::movel_action_callback, this, std::placeholders::_1));
+    movec_sub_ = this->create_subscription<robot_interfaces::msg::MoveCAction>("movec_action", qos, std::bind(&StateMachine::movec_action_callback, this, std::placeholders::_1));
+    teach_sub_ = this->create_subscription<std_msgs::msg::String>("teach_action", qos, std::bind(&StateMachine::teach_action_callback, this, std::placeholders::_1));
+    gripper_sub_ = this->create_subscription<robot_interfaces::msg::GripperControl>("gripper_action", qos, std::bind(&StateMachine::gripper_action_callback, this, std::placeholders::_1));
+    teachrepeat_sub_ = this->create_subscription<std_msgs::msg::String>("teachrepeat_action", qos, std::bind(&StateMachine::teach_repeat_callback, this, std::placeholders::_1));
+    state_sd_sub_ = this->create_subscription<robot_interfaces::msg::StateAction>("sd_state_action", qos, std::bind(&StateMachine::save_delete_state_callback, this, std::placeholders::_1));
+    state_load_sub_ = this->create_subscription<std_msgs::msg::String>("loadstate_action", qos, std::bind(&StateMachine::load_state_callback, this, std::placeholders::_1));
+    joint_states_sub_ = this->create_subscription<sensor_msgs::msg::JointState>("joint_states", 10, std::bind(&StateMachine::joint_states_callback, this, std::placeholders::_1));
+    usr_param_sub_ = this->create_subscription<robot_interfaces::msg::GenericMotorParameter>("usr_param_set", 10, std::bind(&StateMachine::usr_param_callback, this, std::placeholders::_1));
+    angular_vel_sub_ = this->create_subscription<std_msgs::msg::Float64MultiArray>("joint_velocity", qos, std::bind(&StateMachine::angular_vel_callback, this, std::placeholders::_1));
+
     debug_param_msg_pub = this->create_publisher<robot_interfaces::msg::GenericMotorParameter>("debug_parameter_cmd", 10);
-    motor_msg_pub       = this->create_publisher<robot_interfaces::msg::RobotControlMsg>("motor_control_msg", 10);
-    usr_param_pub       = this->create_publisher<robot_interfaces::msg::GenericMotorParameter>("motor_parameter_cmd", 10);
-    gripper_msg_pub     = this->create_publisher<robot_interfaces::msg::GripperControl>("gripper_control_msg", 10);
-    motor_op_pub_       = this->create_publisher<robot_interfaces::msg::GenericMotorOperation>("motor_operation_cmd", 10);
-    button_states_pub   = this->create_publisher<std_msgs::msg::UInt8>("button_status_cmd", 10);
+    motor_msg_pub = this->create_publisher<robot_interfaces::msg::RobotControlMsg>("motor_control_msg", 10);
+    usr_param_pub = this->create_publisher<robot_interfaces::msg::GenericMotorParameter>("motor_parameter_cmd", 10);
+    gripper_msg_pub = this->create_publisher<robot_interfaces::msg::GripperControl>("gripper_control_msg", 10);
+    motor_op_pub_ = this->create_publisher<robot_interfaces::msg::GenericMotorOperation>("motor_operation_cmd", 10);
+    button_states_pub = this->create_publisher<std_msgs::msg::UInt8>("button_status_cmd", 10);
+    cer_vel_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("cartesian_velocity_cmd", 10);
+    client_ = rclcpp_action::create_client<FollowJointTrajectory>(this, "/arm_controller/follow_joint_trajectory");
+    raw_traj_pub_ = this->create_publisher<trajectory_msgs::msg::JointTrajectory>(
+        "/raw_joint_trajectory", 10);
+    record_pub_ = this->create_publisher<std_msgs::msg::String>(
+            "status_record", 10);
 
     // current_count_ = 0;
-    recording_        = false;
+    recording_ = false;
     teach_bag_writer_ = nullptr;
-    play_bag_reader_  = nullptr;
-
+    play_bag_reader_ = nullptr;
+    use_tool_frame = false;
+    velocities = std::vector<double>(6, 0.0);
+    JointRecorder recorder_(100.0); // 100Hz 录制频率
 }
 
 void StateMachine::post_init()
@@ -49,21 +58,9 @@ void StateMachine::joint_states_callback(const sensor_msgs::msg::JointState::Sha
     }
     latest_joint_states_ = msg;
 
-    if (recording_ && teach_bag_writer_)
+    if (recorder_.isRecording())
     {
-        rclcpp::Serialization<sensor_msgs::msg::JointState> serializer;
-        auto serialized_msg = std::make_shared<rosbag2_storage::SerializedBagMessage>();
-        serialized_msg->topic_name = "joint_states";
-
-        rclcpp::SerializedMessage serialized_ros_message;
-        serializer.serialize_message(msg.get(), &serialized_ros_message);
-
-        serialized_msg->serialized_data = std::make_shared<rcutils_uint8_array_t>(serialized_ros_message.get_rcl_serialized_message());
-        serialized_msg->time_stamp = msg->header.stamp.sec * 1e9 + msg->header.stamp.nanosec;
-
-        teach_bag_writer_->write(serialized_msg);
-
-        //RCLCPP_INFO(this->get_logger(), "JointState recorded...");
+        recorder_.enqueue(latest_joint_states_);
     }
 }
 
@@ -88,51 +85,9 @@ void StateMachine::working_mode_callback(const std_msgs::msg::UInt8::SharedPtr m
     { // 记录轨迹，可以通过键盘给定机械臂六个关节的期望位置
         RCLCPP_INFO(this->get_logger(), "Robot arm is at TEACH mode!");
         gravity_sub = this->create_subscription<sensor_msgs::msg::JointState>("gravity_torque", 10, std::bind(&StateMachine::gravity_callback, this, std::placeholders::_1));
-        for (size_t i = 1; i <= 6; ++i)
-        {
-            debug_param_msg.motor_id = i;
-            debug_param_msg.command_type = SERVO_MIX_KP;
-            debug_param_msg.float_value = 0.0;
-            debug_param_msg_pub->publish(debug_param_msg);
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
-            debug_param_msg.command_type = SERVO_MIX_KD;
-            debug_param_msg.float_value = 0.0;
-            debug_param_msg_pub->publish(debug_param_msg);
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
-        }
-        
-        //current_action_sub_ = this->create_subscription<std_msgs::msg::String>("teach_action", 10, std::bind(&StateMachine::teach_action_callback, this, std::placeholders::_1));
         break;
     }
-    case TEACHREPEAT: 
-    {
-        robot_interfaces::msg::RobotControlMsg rbt_ctrl_msg;
-        rbt_ctrl_msg.motor_enable_flag.resize(6);
-        rbt_ctrl_msg.motor_mode.resize(6);
-        rbt_ctrl_msg.velocity.resize(6);
-        rbt_ctrl_msg.effort.resize(6);
-        for (size_t i = 0; i < rbt_ctrl_msg.motor_mode.size(); ++i)
-        {
-            rbt_ctrl_msg.motor_enable_flag[i] = true;
-            rbt_ctrl_msg.motor_mode[i] = EFFORT_POSITION_MODE;
-        }
-        rbt_ctrl_msg.position = latest_joint_states_->position;
-        motor_msg_pub->publish(rbt_ctrl_msg);
-        for (size_t i = 1; i <= 6; ++i)
-        {
-            debug_param_msg.motor_id = i;
-            debug_param_msg.command_type = SERVO_MIX_KP;
-            debug_param_msg.float_value = 0.05;
-            debug_param_msg_pub->publish(debug_param_msg);
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
-            debug_param_msg.command_type = SERVO_MIX_KD;
-            debug_param_msg.float_value = 0.005;
-            debug_param_msg_pub->publish(debug_param_msg);
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
-        }
-        
-        break;
-    } 
+    
     case BACKTOINITIAL:
     { // 回到开始运动的初始位置
         std::vector<double> target_joint_positions = {0.0f, 0.43633f, 0.43633f, 0.0f, 0.0f, 0.0f};
@@ -156,24 +111,32 @@ void StateMachine::working_mode_callback(const std_msgs::msg::UInt8::SharedPtr m
     RCLCPP_INFO(this->get_logger(), "Current mode is %d", current_mode_);
 }
 
-void StateMachine::jointctrl_motor_mode(const uint8_t joint_index, const float speed) {
-    
-    float command_speed = 0.0f;
-    const auto& joint_names = kinematics_->get_joint_names();
-    const auto& joint_limits = kinematics_->get_joint_limits(); 
+void StateMachine::jointctrl_motor_mode(const uint8_t joint_index, const float speed)
+{
 
-    if (latest_joint_states_ && joint_index < latest_joint_states_->position.size()) {
-        const std::string& joint_name = joint_names[joint_index];
+    float command_speed = 0.0f;
+    const auto &joint_names = kinematics_->get_joint_names();
+    const auto &joint_limits = kinematics_->get_joint_limits();
+
+    if (latest_joint_states_ && joint_index < latest_joint_states_->position.size())
+    {
+        const std::string &joint_name = joint_names[joint_index];
         double position = latest_joint_states_->position[joint_index];
         auto it = joint_limits.find(joint_name);
-        if (it != joint_limits.end()) {
+        if (it != joint_limits.end())
+        {
             double lower_limit = it->second.first + 0.05236;
             double upper_limit = it->second.second - 0.05236;
-            if (position < lower_limit && speed < 0.0f) {
+            if (position < lower_limit && speed < 0.0f)
+            {
                 command_speed = 0.0f;
-            } else if (position > upper_limit && speed > 0.0f) {
+            }
+            else if (position > upper_limit && speed > 0.0f)
+            {
                 command_speed = 0.0f;
-            } else {
+            }
+            else
+            {
                 command_speed = speed;
             }
         }
@@ -185,26 +148,32 @@ void StateMachine::jointctrl_motor_mode(const uint8_t joint_index, const float s
     RCLCPP_INFO(this->get_logger(), "Joint %d speed command: %.3f", joint_index + 1, command_speed);
 }
 
-
-void StateMachine::jointctrl_thread() {
+void StateMachine::jointctrl_thread()
+{
     jointctrl_thread_running_ = true;
     RCLCPP_INFO(this->get_logger(), "Joint control thread started...");
-    while (!stop_jointctrl_thread_) {
+    while (!stop_jointctrl_thread_)
+    {
         jointctrl_motor_mode(active_joint_index_, active_joint_speed_);
         RCLCPP_INFO(this->get_logger(), "Joint %d speed command: %.3f", active_joint_index_ + 1, active_joint_speed_);
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));  // 每 100ms 发一次
+        std::this_thread::sleep_for(std::chrono::milliseconds(100)); // 每 100ms 发一次
     }
     jointctrl_motor_mode(active_joint_index_, 0.0f);
     jointctrl_thread_running_ = false;
     RCLCPP_INFO(this->get_logger(), "Joint control thread exited.");
 }
 
+void StateMachine::jointctrl_action_callback(const robot_interfaces::msg::KeyPressedAction::SharedPtr msg)
+{
 
-void StateMachine::jointctrl_action_callback(const robot_interfaces::msg::KeyPressedAction::SharedPtr msg) {
+    if (current_mode_ != JOINTCONTROL)
+        return;
     std::lock_guard<std::mutex> lock(jointctrl_mutex_);
-    
-    if (msg->is_pressed == true) {
-        if (!jointctrl_thread_running_) {
+
+    if (msg->is_pressed == true)
+    {
+        if (!jointctrl_thread_running_)
+        {
             active_joint_index_ = (msg->key_code - JOINT1_POSITIVE) / 2;
             active_joint_speed_ = (msg->key_code & 1) ? JOINT_ROTATE_POSITIVE_SPEED : JOINT_ROTATE_NEGATIVE_SPEED;
 
@@ -215,60 +184,102 @@ void StateMachine::jointctrl_action_callback(const robot_interfaces::msg::KeyPre
             RCLCPP_INFO(this->get_logger(), "Joint %d rotate %s", active_joint_index_ + 1,
                         (msg->key_code & 1) ? "positive" : "negative");
         }
-    } else {
+    }
+    else
+    {
         stop_jointctrl_thread_ = true;
         RCLCPP_INFO(this->get_logger(), "Joint control stop requested.");
     }
 }
-
+void StateMachine::angular_vel_callback(const std_msgs::msg::Float64MultiArray vel_msg)
+{
+    if (current_mode_ != CARTESIAN)
+        return;
+    std::lock_guard<std::mutex> lock(velocities_mutex_);
+    velocities = vel_msg.data;
+}
 void StateMachine::cartesian_move_thread()
 {
-    /*
+
     cartesian_thread_running_ = true;
     RCLCPP_INFO(this->get_logger(), "Cartesian move thread started...");
+
+    // 打开文件记录速度指令
+    std::ofstream velocity_log("cartesian_velocity_commands.txt", std::ios::out);
+    if (!velocity_log.is_open())
+    {
+        RCLCPP_ERROR(this->get_logger(), "Failed to open cartesian_velocity_commands.txt for writing!");
+    }
+    else
+    {
+        velocity_log << "# Timestamp(sec), Joint1, Joint2, Joint3, Joint4, Joint5, Joint6 (rad/s)\n";
+    }
+
     rclcpp::Rate rate(50);
-    while (!stop_cartesian_thread_) {
-        if (!latest_joint_states_) {
+    while (!stop_cartesian_thread_)
+    {
+        if (!latest_joint_states_)
+        {
             RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 2000,
                                  "No joint_states received yet.");
             rate.sleep();
             continue;
         }
-        if (active_twist_direction_ == Direction::NONE) {
+        if (active_twist_direction_ == Direction::NONE)
+        {
             rate.sleep();
             continue;
         }
         // 1. 从键盘动作生成 Twist
-        geometry_msgs::msg::Twist twist = kinematics_->generateTwist(active_twist_direction_);
+        geometry_msgs::msg::Twist twist = kinematics_->generateTwist(active_twist_direction_,use_tool_frame);
+        cer_vel_pub_->publish(twist);
 
-        // 2. 获取当前关节角度
-        std::vector<double> current_joint_positions = latest_joint_states_->position;
+        // 2. 读取 velocities 并生成电机控制消息
+        std::vector<double> current_velocities;
+        {
+            std::lock_guard<std::mutex> lock(velocities_mutex_);
+            current_velocities = velocities;
+        }
 
-        // 3. 调用伪逆雅可比解算，生成关节速度
-        Eigen::VectorXd joint_velocities_eigen = kinematics_->computeVelocityIK(twist, current_joint_positions);
-        std::vector<double> joint_velocities(joint_velocities_eigen.data(), joint_velocities_eigen.data() + joint_velocities_eigen.size());
-        // 4. 转换为 motor 控制消息
-        auto motor_control_msg = kinematics_->generate_joint_velocity_command(joint_velocities);
-
-        // 5. 发布消息控制电机
-        // motor_msg_pub->publish(motor_control_msg);
+        // 3. 发布消息控制电机
+        auto motor_control_msg = kinematics_->generate_joint_velocity_command(current_velocities);
+        motor_msg_pub->publish(motor_control_msg);
         RCLCPP_INFO(this->get_logger(), "Publishing motor velocity control message: %lf, %lf, %lf, %lf, %lf, %lf",
-            motor_control_msg.velocity[0], motor_control_msg.velocity[1], motor_control_msg.velocity[2],
-            motor_control_msg.velocity[3], motor_control_msg.velocity[4], motor_control_msg.velocity[5]);
+                    motor_control_msg.velocity[0], motor_control_msg.velocity[1], motor_control_msg.velocity[2],
+                    motor_control_msg.velocity[3], motor_control_msg.velocity[4], motor_control_msg.velocity[5]);
+
+        // 4. 记录速度指令到文件
+        if (velocity_log.is_open())
+        {
+            auto now = this->get_clock()->now();
+            double timestamp = now.seconds();
+            velocity_log << std::fixed << std::setprecision(6) << timestamp << ", "
+                        << motor_control_msg.velocity[0] << ", "
+                        << motor_control_msg.velocity[1] << ", "
+                        << motor_control_msg.velocity[2] << ", "
+                        << motor_control_msg.velocity[3] << ", "
+                        << motor_control_msg.velocity[4] << ", "
+                        << motor_control_msg.velocity[5] << "\n";
+        }
 
         rate.sleep();
+    }
 
+    // 关闭文件
+    if (velocity_log.is_open())
+    {
+        velocity_log.close();
+        RCLCPP_INFO(this->get_logger(), "Velocity log file closed.");
     }
 
     auto motor_control_msg = kinematics_->robotic_arm_move_stop(robot_interfaces::msg::RobotControlMsg::SPEED_MODE);
-    // motor_msg_pub->publish(stop_msg);
+    motor_msg_pub->publish(motor_control_msg);
     RCLCPP_INFO(this->get_logger(), "Publishing motor velocity control message: %lf, %lf, %lf, %lf, %lf, %lf",
-            motor_control_msg.velocity[0], motor_control_msg.velocity[1], motor_control_msg.velocity[2],
-            motor_control_msg.velocity[3], motor_control_msg.velocity[4], motor_control_msg.velocity[5]);
+                motor_control_msg.velocity[0], motor_control_msg.velocity[1], motor_control_msg.velocity[2],
+                motor_control_msg.velocity[3], motor_control_msg.velocity[4], motor_control_msg.velocity[5]);
 
     cartesian_thread_running_ = false;
     RCLCPP_INFO(this->get_logger(), "Cartesian move thread exited.");
-    */
 }
 
 void StateMachine::cartesian_action_callback(const robot_interfaces::msg::KeyPressedAction::SharedPtr msg)
@@ -283,6 +294,7 @@ void StateMachine::cartesian_action_callback(const robot_interfaces::msg::KeyPre
         {
             active_twist_direction_ = new_direction;
             stop_cartesian_thread_ = false;
+            use_tool_frame = msg->use_tool_frame;
             cartesian_thread_ = std::thread(&StateMachine::cartesian_move_thread, this);
             cartesian_thread_.detach();
             RCLCPP_INFO(this->get_logger(), "Cartesian move started, direction: %d", static_cast<int>(new_direction));
@@ -330,7 +342,7 @@ void StateMachine::movej_action_callback(const std_msgs::msg::Float64MultiArray:
                 }
                 else
                 {
-                   joint_values[j] = val;
+                    joint_values[j] = val;
                 }
             }
         }
@@ -425,122 +437,35 @@ void StateMachine::movec_action_callback(const robot_interfaces::msg::MoveCActio
     }
 }
 
-void StateMachine::gravity_callback(const sensor_msgs::msg::JointState::SharedPtr msg) 
+void StateMachine::gravity_callback(const sensor_msgs::msg::JointState::SharedPtr msg)
 {
-     if (current_mode_ != TEACH)
+    if (current_mode_ != TEACH)
         return;
     robot_interfaces::msg::RobotControlMsg rbt_ctrl_msg;
-    rbt_ctrl_msg.motor_enable_flag.resize(6,0);
-    rbt_ctrl_msg.motor_mode.resize(6,0.0);
-    rbt_ctrl_msg.velocity.resize(6,0.0);
-    rbt_ctrl_msg.effort.resize(6,0.0);
+    rbt_ctrl_msg.motor_enable_flag.resize(6, 0);
+    rbt_ctrl_msg.motor_mode.resize(6, 0.0);
+    rbt_ctrl_msg.velocity.resize(6, 0.0);
+    rbt_ctrl_msg.effort.resize(6, 0.0);
+    rbt_ctrl_msg.kp.resize(6, 0);
+    rbt_ctrl_msg.kd.resize(6, 0);
     for (size_t i = 0; i < rbt_ctrl_msg.motor_mode.size(); ++i)
     {
         rbt_ctrl_msg.motor_enable_flag[i] = true;
         rbt_ctrl_msg.motor_mode[i] = EFFORT_POSITION_MODE;
-        rbt_ctrl_msg.effort[i] =  msg->effort[i];  
+        rbt_ctrl_msg.effort[i] = msg->effort[i];;
+        rbt_ctrl_msg.kp[i] = 0;
+        rbt_ctrl_msg.kd[i] = 0;
     }
-    
-    //rbt_ctrl_msg.effort[4] *= -1;
+    RCLCPP_ERROR(this->get_logger(), "effort_axis_2: %lf", msg->effort[1]);
     motor_msg_pub->publish(rbt_ctrl_msg);
-    //RCLCPP_INFO(this->get_logger(), "Received gravity torque:%.4f,%.4f,%.4f,%.4f,%.4f,%.4f",
-    //          msg->effort[0],msg->effort[1],msg->effort[2],msg->effort[3],msg->effort[4],msg->effort[5]);
 }
-namespace fs = std::filesystem;
 
-bool delete_directory_and_contents(const std::string& dir_path) {
-    try {
-        // 确保路径是一个目录，并且目录存在
-        if (fs::exists(dir_path) && fs::is_directory(dir_path)) {
-            // 遍历目录并删除其中的内容
-            for (const auto& entry : fs::directory_iterator(dir_path)) {
-                const auto& path = entry.path();
-                if (fs::is_directory(path)) {
-                    // 如果是目录，递归删除
-                    delete_directory_and_contents(path.string());
-                } else {
-                    // 如果是文件，直接删除
-                    fs::remove(path);
-                }
-            }
-            // 删除空目录
-            fs::remove_all(dir_path);
-            std::cout << "Directory and its contents were deleted successfully." << std::endl;
-            return true;
-        } else {
-            std::cout << "The directory does not exist or is not a directory." << std::endl;
-            return false;
-        }
-    } catch (const fs::filesystem_error& e) {
-        std::cerr << "Error during deletion: " << e.what() << std::endl;
-        return false;
-    }
-}
 void StateMachine::teach_action_callback(const std_msgs::msg::String::SharedPtr msg)
 {
-    RCLCPP_WARN(this->get_logger(), "cur_mode:%d", current_mode_);
     if ((current_mode_ != TEACH) && (current_mode_ != TEACH_STOP))
         return;
-
-    if (latest_joint_states_->position.empty())
-    {
-        RCLCPP_WARN(this->get_logger(), "No joint states received yet!");
-        return;
-    }
-
-    if (msg->data == "stop")
-    {
-        if (recording_)
-        {
-            recording_ = false;
-            teach_bag_writer_.reset(); // 关闭并释放writer资源
-            RCLCPP_INFO(this->get_logger(), "Stopped recording joint states to bag.");
-        }
-        else
-        {
-            RCLCPP_WARN(this->get_logger(), "Recording was not active!");
-        }
-        return;
-    }
-
-    if (!teach_bag_writer_)
-    {
-        char *workspace_path = getenv("COLCON_PREFIX_PATH");
-        if (!workspace_path)
-        {
-            RCLCPP_ERROR(this->get_logger(), "COLCON_PREFIX_PATH environment variable not set! Cannot determine workspace location.");
-            return;
-        }
-
-        std::filesystem::path ws_path(workspace_path);
-        ws_path = ws_path.parent_path();
-
-        std::string config_dir = ws_path.string() + "/config";
-        if (!std::filesystem::exists(config_dir))
-        {
-            std::filesystem::create_directories(config_dir);
-        }
-
-        std::string bag_file_path = config_dir + "/" + msg->data;
-        if (std::filesystem::exists(bag_file_path))
-        {
-            // 删除目录及其内容
-            delete_directory_and_contents(bag_file_path);
-        }
-        teach_bag_writer_ = std::make_unique<rosbag2_cpp::Writer>();
-        teach_bag_writer_->open(
-            rosbag2_cpp::StorageOptions{bag_file_path, "sqlite3"},
-            rosbag2_cpp::ConverterOptions{"", ""});
-
-        rosbag2_storage::TopicMetadata topic_metadata;
-        topic_metadata.name = "joint_states";
-        topic_metadata.type = "sensor_msgs/msg/JointState";
-        topic_metadata.serialization_format = "cdr";
-        teach_bag_writer_->create_topic(topic_metadata);
-    }
-
-    recording_ = true;
-    RCLCPP_INFO(this->get_logger(), "Started recording joint states to bag...");
+    record_pub_->publish(*msg);
+   
 }
 
 void StateMachine::teach_repeat_callback(const std_msgs::msg::String::SharedPtr msg)
@@ -549,116 +474,42 @@ void StateMachine::teach_repeat_callback(const std_msgs::msg::String::SharedPtr 
         return;
     if (msg->data == "stop")
     {
-        playback_stop_flag_ = true;
         RCLCPP_INFO(this->get_logger(), "Stopping teach repeat...");
         return;
     }
-
-    playback_stop_flag_ = false;
-
-    char *workspace_path = getenv("COLCON_PREFIX_PATH");
-    if (!workspace_path)
+    std::string txt_path = std::string("config/") + msg->data + ".txt";
+    if (!std::filesystem::exists(txt_path))
     {
-        RCLCPP_ERROR(this->get_logger(), "COLCON_PREFIX_PATH not set! Cannot determine workspace location.");
+        RCLCPP_ERROR(this->get_logger(), "Trajectory file not found: %s", txt_path.c_str());
+        return;
+    }
+    auto traj_msg = recorder_.repeat(txt_path);
+    if (traj_msg.points.empty())
+    {
+        RCLCPP_ERROR(this->get_logger(), "Trajectory is empty, not sending goal.");
         return;
     }
 
-    std::filesystem::path ws_path(workspace_path);
-    ws_path = ws_path.parent_path();
-
-    std::string full_path = ws_path.string() + "/config/" + msg->data;
-    std_msgs::msg::UInt8 button_msg;
-    if (!std::filesystem::exists(full_path))
+    // 回到起始位置
+    std::vector<double> start_position = traj_msg.points.front().positions;
+    bool result = kinematics_->moveToJointPositions(start_position);
+    if (result)
     {
-        RCLCPP_ERROR(this->get_logger(), "Rosbag file does not exist: %s", full_path.c_str());
-        button_msg.data = true;
-        button_states_pub->publish(button_msg);
+        RCLCPP_INFO(this->get_logger(), "Successfully moved to start position.");
+    }
+    else
+    {
+        RCLCPP_ERROR(this->get_logger(), "Failed to move to start position!");
+    }
+    // 等待 action server
+    if (!client_->wait_for_action_server(std::chrono::seconds(5)))
+    {
+        RCLCPP_ERROR(this->get_logger(), "Action server not available.");
         return;
     }
-    if (!std::filesystem::exists(full_path + "/metadata.yaml"))
-    {
-        RCLCPP_ERROR(this->get_logger(), "Rosbag directory invalid: %s", full_path.c_str());
-        button_msg.data = true;
-        button_states_pub->publish(button_msg);
-        return;
-    }
 
-    if (!play_bag_reader_)
-    {
-        play_bag_reader_ = std::make_unique<rosbag2_cpp::Reader>();
-        try
-        {
-            play_bag_reader_ = std::make_unique<rosbag2_cpp::Reader>();
-            play_bag_reader_->open(
-                rosbag2_cpp::StorageOptions{full_path, "sqlite3"},
-                rosbag2_cpp::ConverterOptions{"", ""});
-        }
-        catch (const std::exception &e)
-        {
-            RCLCPP_ERROR(this->get_logger(), "Error opening rosbag: %s", e.what());
-            play_bag_reader_.reset();
-            button_msg.data = true;
-            button_states_pub->publish(button_msg);
-            return;
-        }
-
-        RCLCPP_INFO(this->get_logger(), "Playing trajectory from rosbag: %s", full_path.c_str());
-
-    }
-
-    sensor_msgs::msg::JointState start_joint_state;
-    bool first_joint_state_received = false;
-   
-    while (play_bag_reader_->has_next())
-    {
-        auto serialized_msg = play_bag_reader_->read_next();
-
-        if (serialized_msg->topic_name != "joint_states")
-        {
-            continue; // Jump out the uncorrect topic
-        }
-
-        // 反序列化消息
-        rclcpp::SerializedMessage serialized_ros_msg(*serialized_msg->serialized_data);
-        sensor_msgs::msg::JointState joint_state_msg;
-        rclcpp::Serialization<sensor_msgs::msg::JointState> serializer;
-        serializer.deserialize_message(&serialized_ros_msg, &joint_state_msg);
-
-        // Take the first joint_state point as the started point
-        if (!first_joint_state_received)
-        {
-           
-            start_joint_state = joint_state_msg;
-            first_joint_state_received = true;
-	        
-            kinematics_->moveToJointPositions(start_joint_state.position);
-
-            rclcpp::sleep_for(std::chrono::milliseconds(1000));
-        }
-        // kinematics_->moveToJointPositions(joint_state_msg.position);
-        robot_interfaces::msg::RobotControlMsg rbt_ctrl_msg;
-        rbt_ctrl_msg.motor_enable_flag.resize(6);
-        rbt_ctrl_msg.motor_mode.resize(6);
-        rbt_ctrl_msg.velocity.resize(6);
-        rbt_ctrl_msg.effort.resize(6);
-        for (size_t i = 0; i < rbt_ctrl_msg.motor_mode.size(); ++i)
-        {
-            rbt_ctrl_msg.motor_enable_flag[i] = true;
-            rbt_ctrl_msg.motor_mode[i] = EFFORT_POSITION_MODE;
-        }
-        rbt_ctrl_msg.position = joint_state_msg.position;
-        motor_msg_pub->publish(rbt_ctrl_msg);
-        rclcpp::sleep_for(std::chrono::milliseconds(10));
-    }
-
-    play_bag_reader_->close();
-    play_bag_reader_.reset();
-    //send button status to 
-   
-    button_msg.data = true;
-    RCLCPP_INFO(this->get_logger(), "teach repeat finished...");
-    button_states_pub->publish(button_msg);
-
+    //  发布轨迹
+    raw_traj_pub_->publish(traj_msg);
 }
 
 void StateMachine::save_current_state_to_db(const std::string &state_name)

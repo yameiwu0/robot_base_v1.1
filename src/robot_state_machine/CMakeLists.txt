@@ -37,6 +37,7 @@ include_directories(
 # --- robot_kinematics as a library ---
 add_library(robot_kinematics
   src/robot_kinematics.cpp
+  src/motion_config.cpp
 )
 target_include_directories(robot_kinematics PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -60,6 +61,7 @@ ament_target_dependencies(robot_kinematics
 # --- robot_state_machine executable ---
 add_executable(robot_state_machine
   src/robot_state_machine.cpp
+  src/robot_joint_recorder.cpp
 )
 ament_target_dependencies(robot_state_machine
   rclcpp
@@ -80,6 +82,7 @@ ament_target_dependencies(robot_state_machine
   orocos_kdl
   kdl_parser
   robot_driver
+
   #Eigen3
   #OsqpEigen
 )

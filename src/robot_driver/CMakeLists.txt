@@ -17,6 +17,7 @@ add_library(robot_driver SHARED
   src/can_receiver_driver.cpp
   src/can_sender_driver.cpp
   src/robot_can_driver.cpp
+  src/robot_traj_control.cpp
 )
 
 target_include_directories(robot_driver PUBLIC
