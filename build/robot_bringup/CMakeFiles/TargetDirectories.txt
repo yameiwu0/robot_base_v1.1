@@ -1,9 +1,0 @@
-/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_bringup/CMakeFiles/uninstall.dir
-/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_bringup/CMakeFiles/robot_bringup_uninstall.dir
-/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_bringup/CMakeFiles/test.dir
-/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_bringup/CMakeFiles/edit_cache.dir
-/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_bringup/CMakeFiles/rebuild_cache.dir
-/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_bringup/CMakeFiles/list_install_components.dir
-/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_bringup/CMakeFiles/install.dir
-/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_bringup/CMakeFiles/install/local.dir
-/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_bringup/CMakeFiles/install/strip.dir
