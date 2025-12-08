@@ -78,7 +78,33 @@ int main(int argc, char * argv[])
     arm->JOINTPrint();
     std::this_thread::sleep_for(std::chrono::seconds(1));
 
-    /**************************/
+    // 16. SPEED CONFIG
+    std::vector<double> motion_config = {0.3, 0.3};
+    arm->SetMotionProfile(motion_config);
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+
+    // 17. FORWARD KINEMATICS (正解)
+    std::vector<double> fk_joint_angles = {0.0, 30.0, -45.0, 0.0, 15.0, 0.0};
+    auto fk_pose = arm->ForwardKinematics(fk_joint_angles);
+    if (!fk_pose.empty()) {
+        std::cout << "正解结果: [" << fk_pose[0] << ", " << fk_pose[1] << ", "
+                  << fk_pose[2] << ", " << fk_pose[3] << ", " << fk_pose[4]
+                  << ", " << fk_pose[5] << "]" << std::endl;
+    }
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+
+    // 18. INVERSE KINEMATICS (逆解)
+    std::vector<double> ik_target_pose = {0.3, 0.0, 0.5, 0.0, 0.0, 90.0};
+    auto ik_joint_angles = arm->InverseKinematics(ik_target_pose);
+    if (!ik_joint_angles.empty()) {
+        std::cout << "逆解结果: [" << ik_joint_angles[0] << ", " << ik_joint_angles[1]
+                  << ", " << ik_joint_angles[2] << ", " << ik_joint_angles[3]
+                  << ", " << ik_joint_angles[4] << ", " << ik_joint_angles[5]
+                  << "]" << std::endl;
+    }
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+
+    /***************************/
     rclcpp::shutdown();
     return 0;
 }

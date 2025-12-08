@@ -62,7 +62,23 @@ def main():
 
     #print
     #self_arm.JOINTPrint()
-     
+
+    #speed_config
+    # array = np.array([0.3,0.3], dtype=np.float64)
+    # self_arm.SetMotionProfile(array)
+
+    #forward_kinematics 正解
+    joint_angles = np.array([0.29, -7.62, 44.80, 0.0, -37.19, 0.0], dtype=np.float64)
+    pose = self_arm.ForwardKinematics(joint_angles)
+    if pose is not None:
+         print(f"正解结果: {pose}")
+
+    #inverse_kinematics 逆解
+    target_pose = np.array([0, -0.093, 0.721, -0.01, 0.0, 0.0], dtype=np.float64)
+    joint_angles = self_arm.InverseKinematics(target_pose)
+    if joint_angles is not None:
+         print(f"逆解结果: {joint_angles}")
+
     ####################################
 
     rclpy.shutdown()

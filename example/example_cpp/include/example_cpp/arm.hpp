@@ -34,7 +34,10 @@ enum WorkMode : int
     USERPARAMGET            = 15,
     TEACHSTOP               = 16,
     JOINT_PRINT             = 17,
-    JOINT_STOP              = 18
+    JOINT_STOP              = 18,
+    SPEED_CONFIG            = 19,
+    FORWARD_KINEMATICS      = 20,
+    INVERSE_KINEMATICS      = 21
 };
 
 class Arm : public rclcpp::Node
@@ -164,6 +167,17 @@ public:
         call_service();
     }
 
+    void SetMotionProfile(const std::vector<double> &motion_config)
+    {
+        if (motion_config.size() != 2) {
+            RCLCPP_ERROR(this->get_logger(), "config data length invalid");
+            return;
+        }
+        request_->working_mode = SPEED_CONFIG;
+        request_->motion_config.data = motion_config;
+        call_service();
+    }
+
     void JOINTPrint()
     {
         request_->working_mode = JOINT_PRINT;
@@ -189,6 +203,78 @@ public:
                 RCLCPP_ERROR(this->get_logger(), "服务调用失败");
             }
         }
+    }
+
+    /**
+     * @brief 正解：输入关节角度(度)，返回末端位姿
+     * @param joint_angles 6个关节角度(度) [j1, j2, j3, j4, j5, j6]
+     * @return 位姿 [x, y, z, roll, pitch, yaw]，失败返回空vector
+     */
+    std::vector<double> ForwardKinematics(const std::vector<double> &joint_angles)
+    {
+        if (joint_angles.size() != 6) {
+            RCLCPP_ERROR(this->get_logger(), "joint_angles length invalid");
+            return {};
+        }
+
+        request_->working_mode = FORWARD_KINEMATICS;
+        request_->joint_angles_goal.data = joint_angles;
+        auto result = call_service(true);
+
+        if (result) {
+            auto resp = result.value();
+            if (resp->success && resp->cur_pos.data.size() >= 6) {
+                std::vector<double> pose(resp->cur_pos.data.begin(),
+                                        resp->cur_pos.data.begin() + 6);
+                RCLCPP_INFO(this->get_logger(),
+                    "正解结果 - x: %.3f, y: %.3f, z: %.3f, roll: %.2f, pitch: %.2f, yaw: %.2f",
+                    pose[0], pose[1], pose[2], pose[3], pose[4], pose[5]);
+                return pose;
+            } else {
+                RCLCPP_ERROR(this->get_logger(), "正解计算失败");
+            }
+        }
+        return {};
+    }
+
+    /**
+     * @brief 逆解：输入末端位姿，返回关节角度(度)
+     * @param pose 末端位姿 [x, y, z, roll, pitch, yaw(度)]
+     * @return 关节角度(度) [j1, j2, j3, j4, j5, j6]，失败返回空vector
+     */
+    std::vector<double> InverseKinematics(const std::vector<double> &pose)
+    {
+        if (pose.size() != 6) {
+            RCLCPP_ERROR(this->get_logger(), "pose length invalid");
+            return {};
+        }
+
+        request_->working_mode = INVERSE_KINEMATICS;
+        request_->arm_pose_goal.data = pose;
+        auto result = call_service(true);
+
+        if (result) {
+            auto resp = result.value();
+            if (resp->success && resp->cur_joint_angles.data.size() >= 6) {
+                std::vector<double> joint_angles(resp->cur_joint_angles.data.begin(),
+                                                 resp->cur_joint_angles.data.begin() + 6);
+
+                std::ostringstream oss;
+                oss << std::fixed << std::setprecision(2);
+                oss << "逆解结果 - 关节角度: [";
+                for (size_t i = 0; i < joint_angles.size(); ++i) {
+                    oss << joint_angles[i];
+                    if (i < joint_angles.size() - 1) oss << ", ";
+                }
+                oss << "] deg";
+                RCLCPP_INFO(this->get_logger(), "%s", oss.str().c_str());
+
+                return joint_angles;
+            } else {
+                RCLCPP_ERROR(this->get_logger(), "逆解计算失败 - 可能无解或超出工作空间");
+            }
+        }
+        return {};
     }
 
 private:

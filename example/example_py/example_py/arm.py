@@ -30,6 +30,9 @@ class WorkMode(IntEnum):
     TEACHSTOP               = 16
     JOINT_PRINT             = 17
     JOINT_STOP              = 18
+    SPEED_CONFIG            = 19
+    FORWARD_KINEMATICS      = 20
+    INVERSE_KINEMATICS      = 21
     
 
 class Arm(Node):
@@ -139,7 +142,13 @@ class Arm(Node):
         future = self.cli.call_async(self.req)
         rclpy.spin_until_future_complete(self, future)
 
-                 
+    def SetMotionProfile(self, motion_config : np.ndarray): 
+        if  motion_config.size != 2                             : 
+            print("config data length invalid")
+        self.req.working_mode = WorkMode.SPEED_CONFIG
+        self.req.motion_config.data = motion_config.tolist()
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)
     def JOINTPrint(self):
         self.req.working_mode = WorkMode.JOINT_PRINT
         future = self.cli.call_async(self.req)
@@ -160,6 +169,74 @@ class Arm(Node):
             )
         else:
             self.get_logger().error("服务调用失败，future 无结果")          
+
+    def ForwardKinematics(self, joint_angles: np.ndarray):
+        """
+        正解：输入关节角度(度)，返回末端位姿(x,y,z,roll,pitch,yaw)
+
+        参数:
+            joint_angles: 6个关节角度(度) [j1, j2, j3, j4, j5, j6]
+
+        返回:
+            位姿 [x, y, z, roll, pitch, yaw] 或 None
+        """
+        if joint_angles.size != 6:
+            print("joint_angles length invalid")
+            return None
+
+        self.req.working_mode = WorkMode.FORWARD_KINEMATICS
+        self.req.joint_angles_goal.data = joint_angles.tolist()
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)
+
+        if future.result() is not None:
+            response = future.result()
+            if response.success:
+                pose = response.cur_pos.data[:6]
+                self.get_logger().info(
+                    f'正解结果 - x: {pose[0]:.3f}, y: {pose[1]:.3f}, z: {pose[2]:.3f}, '
+                    f'roll: {pose[3]:.2f}, pitch: {pose[4]:.2f}, yaw: {pose[5]:.2f}'
+                )
+                return np.array(pose)
+            else:
+                self.get_logger().error("正解计算失败")
+                return None
+        else:
+            self.get_logger().error("服务调用失败")
+            return None
+
+    def InverseKinematics(self, pose: np.ndarray):
+        """
+        逆解：输入末端位姿(x,y,z,roll,pitch,yaw度)，返回关节角度(度)
+
+        参数:
+            pose: 末端位姿 [x, y, z, roll, pitch, yaw(度)]
+
+        返回:
+            关节角度(度) [j1, j2, j3, j4, j5, j6] 或 None
+        """
+        if pose.size != 6:
+            print("pose length invalid")
+            return None
+
+        self.req.working_mode = WorkMode.INVERSE_KINEMATICS
+        self.req.arm_pose_goal.data = pose.tolist()
+        future = self.cli.call_async(self.req)
+        rclpy.spin_until_future_complete(self, future)
+
+        if future.result() is not None:
+            response = future.result()
+            if response.success:
+                joint_angles = response.cur_joint_angles.data[:6]
+                joint_str = ", ".join([f"{x:.2f}" for x in joint_angles])
+                self.get_logger().info(f"逆解结果 - 关节角度: [{joint_str}] deg")
+                return np.array(joint_angles)
+            else:
+                self.get_logger().error("逆解计算失败 - 可能无解或超出工作空间")
+                return None
+        else:
+            self.get_logger().error("服务调用失败")
+            return None
 
     def SwitchWorkMode(work_mode : WorkMode):
         pass
