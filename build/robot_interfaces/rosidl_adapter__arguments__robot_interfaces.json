@@ -1,0 +1,20 @@
+{
+  "package_name": "robot_interfaces",
+  "non_idl_tuples": [
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/QtRecv.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/LineMsg.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/ArmState.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/QtPub.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/MotorFdb.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/RobotControlMsg.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/MoveCAction.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/StateAction.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/KeyPressedAction.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/GenericMotorParameter.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/GenericMotorOperation.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/GripperControl.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:msg/ToolConfig.msg",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:srv/SdkRecv.srv",
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_interfaces:srv/ComputeGravity.srv"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "package_name": "ros2_socketcan_msgs",
+  "non_idl_tuples": [
+    "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/ros2_socketcan/ros2_socketcan_msgs:msg/FdFrame.msg"
+  ]
+}

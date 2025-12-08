@@ -1,0 +1,47 @@
+[0.701s] Invoking command in '/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/example/example_py': AMENT_PREFIX_PATH=/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_interfaces:${AMENT_PREFIX_PATH} CMAKE_PREFIX_PATH=/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_interfaces LD_LIBRARY_PATH=/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_interfaces/lib:${LD_LIBRARY_PATH} PYTHONPATH=/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages:/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_interfaces/local/lib/python3.10/dist-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/example_py build --build-base /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build install --record /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/install.log --single-version-externally-managed install_data
+[0.818s] running egg_info
+[0.818s] creating ../../build/example_py/example_py.egg-info
+[0.818s] writing ../../build/example_py/example_py.egg-info/PKG-INFO
+[0.818s] writing dependency_links to ../../build/example_py/example_py.egg-info/dependency_links.txt
+[0.818s] writing entry points to ../../build/example_py/example_py.egg-info/entry_points.txt
+[0.818s] writing requirements to ../../build/example_py/example_py.egg-info/requires.txt
+[0.818s] writing top-level names to ../../build/example_py/example_py.egg-info/top_level.txt
+[0.818s] writing manifest file '../../build/example_py/example_py.egg-info/SOURCES.txt'
+[0.819s] reading manifest file '../../build/example_py/example_py.egg-info/SOURCES.txt'
+[0.819s] adding license file 'LICENSE'
+[0.819s] writing manifest file '../../build/example_py/example_py.egg-info/SOURCES.txt'
+[0.819s] running build
+[0.820s] running build_py
+[0.820s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build
+[0.820s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib
+[0.820s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib/example_py
+[0.820s] copying example_py/__init__.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib/example_py
+[0.820s] copying example_py/arm.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib/example_py
+[0.820s] copying example_py/teach_stop.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib/example_py
+[0.820s] copying example_py/motor_pub.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib/example_py
+[0.820s] copying example_py/example.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib/example_py
+[0.820s] running install
+[0.820s] running install_lib
+[0.821s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py
+[0.821s] copying /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib/example_py/__init__.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py
+[0.821s] copying /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib/example_py/arm.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py
+[0.821s] copying /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib/example_py/teach_stop.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py
+[0.821s] copying /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib/example_py/motor_pub.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py
+[0.821s] copying /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build/lib/example_py/example.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py
+[0.821s] byte-compiling /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py/__init__.py to __init__.cpython-310.pyc
+[0.821s] byte-compiling /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py/arm.py to arm.cpython-310.pyc
+[0.822s] byte-compiling /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py/teach_stop.py to teach_stop.cpython-310.pyc
+[0.822s] byte-compiling /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py/motor_pub.py to motor_pub.cpython-310.pyc
+[0.822s] byte-compiling /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py/example.py to example.cpython-310.pyc
+[0.823s] running install_data
+[0.823s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/share/ament_index
+[0.823s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/share/ament_index/resource_index
+[0.823s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/share/ament_index/resource_index/packages
+[0.823s] copying resource/example_py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/share/ament_index/resource_index/packages
+[0.823s] copying package.xml -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/share/example_py
+[0.823s] running install_egg_info
+[0.824s] Copying ../../build/example_py/example_py.egg-info to /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages/example_py-0.0.0-py3.10.egg-info
+[0.824s] running install_scripts
+[0.836s] Installing example script to /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/example_py
+[0.836s] writing list of installed files to '/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/install.log'
+[0.855s] Invoked command in '/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/example/example_py' returned '0': AMENT_PREFIX_PATH=/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_interfaces:${AMENT_PREFIX_PATH} CMAKE_PREFIX_PATH=/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_interfaces LD_LIBRARY_PATH=/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_interfaces/lib:${LD_LIBRARY_PATH} PYTHONPATH=/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/example_py/lib/python3.10/site-packages:/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_interfaces/local/lib/python3.10/dist-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/example_py build --build-base /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/build install --record /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/example_py/install.log --single-version-externally-managed install_data

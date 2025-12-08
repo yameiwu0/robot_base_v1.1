@@ -1,0 +1,15 @@
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/QtRecv.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/LineMsg.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/ArmState.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/QtPub.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/MotorFdb.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/RobotControlMsg.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/MoveCAction.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/StateAction.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/KeyPressedAction.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/GenericMotorParameter.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/GenericMotorOperation.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/GripperControl.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:msg/ToolConfig.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:srv/SdkRecv.idl
+/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_interfaces/rosidl_adapter/robot_interfaces:srv/ComputeGravity.idl

@@ -1,0 +1,41 @@
+[0.554s] Invoking command in '/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_dynamics': PYTHONPATH=/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/robot_dynamics build --build-base /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/build install --record /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/install.log --single-version-externally-managed install_data
+[0.668s] running egg_info
+[0.668s] creating ../../build/robot_dynamics/robot_dynamics.egg-info
+[0.668s] writing ../../build/robot_dynamics/robot_dynamics.egg-info/PKG-INFO
+[0.668s] writing dependency_links to ../../build/robot_dynamics/robot_dynamics.egg-info/dependency_links.txt
+[0.669s] writing entry points to ../../build/robot_dynamics/robot_dynamics.egg-info/entry_points.txt
+[0.669s] writing requirements to ../../build/robot_dynamics/robot_dynamics.egg-info/requires.txt
+[0.669s] writing top-level names to ../../build/robot_dynamics/robot_dynamics.egg-info/top_level.txt
+[0.669s] writing manifest file '../../build/robot_dynamics/robot_dynamics.egg-info/SOURCES.txt'
+[0.669s] reading manifest file '../../build/robot_dynamics/robot_dynamics.egg-info/SOURCES.txt'
+[0.670s] writing manifest file '../../build/robot_dynamics/robot_dynamics.egg-info/SOURCES.txt'
+[0.670s] running build
+[0.670s] running build_py
+[0.670s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/build
+[0.670s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/build/lib
+[0.670s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/build/lib/robot_dynamics
+[0.670s] copying robot_dynamics/gravity_compensator.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/build/lib/robot_dynamics
+[0.670s] copying robot_dynamics/__init__.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/build/lib/robot_dynamics
+[0.670s] running install
+[0.670s] running install_lib
+[0.670s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/lib/python3.10/site-packages/robot_dynamics
+[0.670s] copying /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/build/lib/robot_dynamics/gravity_compensator.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/lib/python3.10/site-packages/robot_dynamics
+[0.670s] copying /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/build/lib/robot_dynamics/__init__.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/lib/python3.10/site-packages/robot_dynamics
+[0.671s] byte-compiling /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/lib/python3.10/site-packages/robot_dynamics/gravity_compensator.py to gravity_compensator.cpython-310.pyc
+[0.672s] byte-compiling /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/lib/python3.10/site-packages/robot_dynamics/__init__.py to __init__.cpython-310.pyc
+[0.672s] running install_data
+[0.673s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/share/ament_index
+[0.673s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/share/ament_index/resource_index
+[0.673s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/share/ament_index/resource_index/packages
+[0.673s] copying resource/robot_dynamics -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/share/ament_index/resource_index/packages
+[0.673s] copying package.xml -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/share/robot_dynamics
+[0.673s] creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/share/robot_dynamics/launch
+[0.673s] copying launch/gravity_arm620_dh.launch.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/share/robot_dynamics/launch
+[0.673s] copying launch/gravity_arm620.launch.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/share/robot_dynamics/launch
+[0.673s] copying launch/gravity_arm380.launch.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/share/robot_dynamics/launch
+[0.673s] running install_egg_info
+[0.673s] Copying ../../build/robot_dynamics/robot_dynamics.egg-info to /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/lib/python3.10/site-packages/robot_dynamics-0.0.0-py3.10.egg-info
+[0.673s] running install_scripts
+[0.684s] Installing gravity_compensator script to /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/lib/robot_dynamics
+[0.684s] writing list of installed files to '/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/install.log'
+[0.702s] Invoked command in '/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_dynamics' returned '0': PYTHONPATH=/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/robot_dynamics/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/robot_dynamics build --build-base /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/build install --record /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_dynamics/install.log --single-version-externally-managed install_data

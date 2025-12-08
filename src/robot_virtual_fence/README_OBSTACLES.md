@@ -16,7 +16,7 @@ ros2 launch robot_virtual_fence virtual_fence_with_obstacles.launch.py
 
 # 或使用简单测试配置（只有一个圆柱体）
 ros2 run robot_virtual_fence virtual_fence_node --ros-args \
-  --params-file src/robot_virtual_fence/config/simple_test.yaml
+  --params-file src/robot_virtual_fence/config/obstacles_example.yaml
 ```
 
 ## 支持的障碍物类型

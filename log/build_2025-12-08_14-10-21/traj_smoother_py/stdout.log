@@ -1,0 +1,37 @@
+running egg_info
+creating ../../build/traj_smoother_py/traj_smoother_py.egg-info
+writing ../../build/traj_smoother_py/traj_smoother_py.egg-info/PKG-INFO
+writing dependency_links to ../../build/traj_smoother_py/traj_smoother_py.egg-info/dependency_links.txt
+writing entry points to ../../build/traj_smoother_py/traj_smoother_py.egg-info/entry_points.txt
+writing requirements to ../../build/traj_smoother_py/traj_smoother_py.egg-info/requires.txt
+writing top-level names to ../../build/traj_smoother_py/traj_smoother_py.egg-info/top_level.txt
+writing manifest file '../../build/traj_smoother_py/traj_smoother_py.egg-info/SOURCES.txt'
+reading manifest file '../../build/traj_smoother_py/traj_smoother_py.egg-info/SOURCES.txt'
+writing manifest file '../../build/traj_smoother_py/traj_smoother_py.egg-info/SOURCES.txt'
+running build
+running build_py
+creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/traj_smoother_py/build
+creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/traj_smoother_py/build/lib
+creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/traj_smoother_py/build/lib/traj_smoother_py
+copying traj_smoother_py/smoother_node.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/traj_smoother_py/build/lib/traj_smoother_py
+copying traj_smoother_py/__init__.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/traj_smoother_py/build/lib/traj_smoother_py
+running install
+running install_lib
+creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/lib/python3.10/site-packages/traj_smoother_py
+copying /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/traj_smoother_py/build/lib/traj_smoother_py/smoother_node.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/lib/python3.10/site-packages/traj_smoother_py
+copying /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/traj_smoother_py/build/lib/traj_smoother_py/__init__.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/lib/python3.10/site-packages/traj_smoother_py
+byte-compiling /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/lib/python3.10/site-packages/traj_smoother_py/smoother_node.py to smoother_node.cpython-310.pyc
+byte-compiling /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/lib/python3.10/site-packages/traj_smoother_py/__init__.py to __init__.cpython-310.pyc
+running install_data
+creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/share/ament_index
+creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/share/ament_index/resource_index
+creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/share/ament_index/resource_index/packages
+copying resource/traj_smoother_py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/share/ament_index/resource_index/packages
+copying package.xml -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/share/traj_smoother_py
+creating /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/share/traj_smoother_py/launch
+copying launch/traj_smoother.launch.py -> /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/share/traj_smoother_py/launch
+running install_egg_info
+Copying ../../build/traj_smoother_py/traj_smoother_py.egg-info to /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/lib/python3.10/site-packages/traj_smoother_py-0.0.0-py3.10.egg-info
+running install_scripts
+Installing traj_smoother script to /home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/install/traj_smoother_py/lib/traj_smoother_py
+writing list of installed files to '/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/traj_smoother_py/install.log'

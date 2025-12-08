@@ -1,0 +1,88 @@
+{
+	"configurations" : 
+	[
+		{
+			"directories" : 
+			[
+				{
+					"build" : ".",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-.-7d4ad9ec3536be1b3c37.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.12"
+					},
+					"projectIndex" : 0,
+					"source" : ".",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2,
+						3
+					]
+				}
+			],
+			"name" : "",
+			"projects" : 
+			[
+				{
+					"directoryIndexes" : 
+					[
+						0
+					],
+					"name" : "robot_sdk",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2,
+						3
+					]
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "robot_sdk::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-robot_sdk-d1753a515b0f78821916.json",
+					"name" : "robot_sdk",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "robot_sdk_lib::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-robot_sdk_lib-38b2887e4a5e5d46da39.json",
+					"name" : "robot_sdk_lib",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "robot_sdk_uninstall::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-robot_sdk_uninstall-73a40cb95ba0e88eab6b.json",
+					"name" : "robot_sdk_uninstall",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "uninstall::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-uninstall-c64295281d99eb6a22c2.json",
+					"name" : "uninstall",
+					"projectIndex" : 0
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/build/robot_sdk",
+		"source" : "/home/zwh/work/7.gitlab/v1.1/robot_base_v1.1/src/robot_sdk"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 3
+	}
+}
