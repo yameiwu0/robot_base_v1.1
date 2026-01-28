@@ -82,8 +82,9 @@ void RobotCanNode::motor_control_callback(const robot_interfaces::msg::RobotCont
         std::optional<float> pos = (i <= msg->position.size()) ? std::optional<float>(msg->position[i - 1]) : std::nullopt;
         std::optional<float> vel = (i <= msg->velocity.size()) ? std::optional<float>(msg->velocity[i - 1]) : std::nullopt;
         std::optional<float> eff = (i <= msg->effort.size()) ? std::optional<float>(msg->effort[i - 1]) : std::nullopt;
-        can_driver_->send_motor_control(motor_id, enable_flag, motor_mode, pos, vel, eff);
-        // RCLCPP_INFO(this->get_logger(), "joint %zu  mode %d is write!",i, msg->motor_mode[i - 1]);
+        uint8_t kp = (i <= msg->kp.size()) ? msg->kp[i - 1] : 0;
+        uint8_t kd = (i <= msg->kd.size()) ? msg->kd[i - 1] : 0;
+        can_driver_->send_motor_control(motor_id, enable_flag, motor_mode, pos, vel, eff, kp, kd);
     }
 }
 

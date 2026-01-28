@@ -404,7 +404,7 @@ namespace motor_driver
 
     CanSenderDriver::CanSenderDriver(const std::string &device, bool use_canfd) : use_canfd_(use_canfd)
     {
-        sender_ = std::make_unique<SocketCanSender>(device, use_canfd);
+        sender_ = std::make_unique<CanSender>(device, use_canfd);
     }
 
     GenericCanTxPacket CanSenderDriver::build_button_status()
@@ -427,7 +427,7 @@ namespace motor_driver
         {
             if (send_mutex_.try_lock())
             {
-                sender_->send(packet.data.data(), packet.data.size(), *packet.canid, std::chrono::seconds(1));
+                sender_->send(packet.data.data(), packet.data.size(), *packet.canid);
                 send_mutex_.unlock();
             }
         }
@@ -435,7 +435,7 @@ namespace motor_driver
         {
             if (send_mutex_.try_lock())
             {
-                sender_->send_fd(packet.data.data(), packet.data.size(), *packet.canid, std::chrono::seconds(1));
+                sender_->send_fd(packet.data.data(), packet.data.size(), *packet.canid);
                 send_mutex_.unlock();
             }
         }

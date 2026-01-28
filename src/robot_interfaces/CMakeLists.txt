@@ -34,6 +34,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/ToolConfig.msg"
   "srv/SdkRecv.srv"
   "srv/ComputeGravity.srv"
+  "srv/ComputeIK.srv"
   DEPENDENCIES std_msgs geometry_msgs sensor_msgs tf2_geometry_msgs tf2_ros trajectory_msgs
 )
 

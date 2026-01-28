@@ -1,0 +1,12 @@
+# 请求：目标位姿和种子关节角度
+geometry_msgs/Pose target_pose
+float64[] seed_joint_positions
+
+---
+# 响应：求解结果
+bool success
+float64[] joint_positions  # 第一个有效解（兼容旧接口）
+float64[] all_solutions    # 所有有效解，flat array: [sol1_j1, sol1_j2, ..., sol1_j6, sol2_j1, ..., sol2_j6, ...]
+int32 num_solutions        # 找到的有效解数量
+geometry_msgs/Pose result_pose
+string message

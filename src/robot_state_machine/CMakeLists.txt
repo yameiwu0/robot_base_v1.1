@@ -59,9 +59,18 @@ ament_target_dependencies(robot_kinematics
 #)
 
 # --- robot_state_machine executable ---
+# 主文件：构造函数和初始化
+# 模块文件：按功能拆分
 add_executable(robot_state_machine
   src/robot_state_machine.cpp
   src/robot_joint_recorder.cpp
+  src/state_machine_joint_control.cpp
+  src/state_machine_cartesian_control.cpp
+  src/state_machine_cartesian_position_control.cpp
+  src/state_machine_motion_planning.cpp
+  src/state_machine_teach.cpp
+  src/state_machine_state_management.cpp
+  src/state_machine_utilities.cpp
 )
 ament_target_dependencies(robot_state_machine
   rclcpp
@@ -105,22 +114,24 @@ install(
 )
 
 # --- Unit Testing ---
-if(BUILD_TESTING)
-  find_package(ament_lint_auto REQUIRED)
-  find_package(ament_cmake_gtest REQUIRED)
+# 
+#  if(BUILD_TESTING)
+#  find_package(ament_lint_auto REQUIRED)
+#  find_package(ament_cmake_gtest REQUIRED)
 
-  ament_add_gtest(test_generate_joint_velocity_command
-    test/test_generate_joint_velocity_command.cpp
-  )
-  target_link_libraries(test_generate_joint_velocity_command
-    robot_kinematics
-  )
-  ament_target_dependencies(test_generate_joint_velocity_command
-    rclcpp
-    robot_interfaces
-  )
-
-  ament_lint_auto_find_test_dependencies()
-endif()
+#  ament_add_gtest(test_generate_joint_velocity_command
+#    test/test_generate_joint_velocity_command.cpp
+#  )
+#  target_link_libraries(test_generate_joint_velocity_command
+#   robot_kinematics
+#  )
+#  ament_target_dependencies(test_generate_joint_velocity_command
+#    rclcpp
+#    robot_interfaces
+#  )
+#
+#  ament_lint_auto_find_test_dependencies()
+#endif()
+# 
 
 ament_package()

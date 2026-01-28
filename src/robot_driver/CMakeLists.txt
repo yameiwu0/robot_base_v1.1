@@ -9,7 +9,6 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(can_msgs REQUIRED)
-find_package(ros2_socketcan REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(robot_interfaces REQUIRED)
 
@@ -28,7 +27,6 @@ ament_target_dependencies(robot_driver
   rclcpp
   std_msgs
   can_msgs
-  ros2_socketcan
   sensor_msgs
   robot_interfaces
 )
@@ -69,7 +67,6 @@ ament_export_dependencies(
   rclcpp
   std_msgs
   can_msgs
-  ros2_socketcan
   sensor_msgs
   robot_interfaces
 )

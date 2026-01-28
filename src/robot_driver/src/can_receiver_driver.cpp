@@ -190,8 +190,19 @@ namespace motor_driver
     CanReceiverDriver::CanReceiverDriver(const std::string &device, bool use_canfd) : device_(device), use_canfd_(use_canfd)
     {
         RCLCPP_INFO(rclcpp::get_logger("CanReceiverDriver"), "Initializing CAN receiver for device: %s, use_canfd: %s", device.c_str(), use_canfd ? "true" : "false");
-        receiver_ = std::make_unique<SocketCanReceiver>(device_, use_canfd);
+
+        try
+        {
+            receiver_ = std::make_unique<CanReceiver>(device_, use_canfd);
+        }
+        catch (const std::exception &e)
+        {
+            RCLCPP_ERROR(rclcpp::get_logger("CanReceiverDriver"), "Failed to create CAN receiver: %s", e.what());
+            throw;
+        }
+
         int fd = receiver_->get_native_handle();
+        RCLCPP_INFO(rclcpp::get_logger("CanReceiverDriver"), "CAN socket fd=%d created successfully", fd);
 
         // 设置为非阻塞模式
         int flags = fcntl(fd, F_GETFL, 0);
@@ -203,8 +214,12 @@ namespace motor_driver
         {
             RCLCPP_ERROR(rclcpp::get_logger("CanReceiverDriver"), "Failed to set socket to non-blocking mode");
         }
-        auto filters = SocketCanReceiver::CanFilterList::ParseFilters("0x00000000~0xFFFFFFFF");
-        receiver_->SetCanFilters(filters);
+        else
+        {
+            RCLCPP_INFO(rclcpp::get_logger("CanReceiverDriver"), "Socket set to non-blocking mode");
+        }
+
+        receiver_->set_filters();  // Use default mask=0 to accept all frames
         RCLCPP_INFO(rclcpp::get_logger("CanReceiverDriver"), "CAN filters set successfully");
 
         received_motor_ids_per_buffer_[0].clear();
@@ -229,23 +244,23 @@ namespace motor_driver
                 std::unique_lock lock(motor_status_mutex_);
                 std::vector<uint8_t> data;
 
+                // Try to receive data
                 if (use_canfd_)
                 {
                     std::array<uint8_t, 64> tmp;
-                    can_id = receiver_->receive_fd(tmp.data(), std::chrono::milliseconds(0));
+                    can_id = receiver_->receive_fd(tmp.data(), 0);
                     data.assign(tmp.begin(), tmp.begin() + can_id.length());
                 }
                 else
                 {
                     std::array<uint8_t, 8> tmp;
-                    can_id = receiver_->receive(tmp.data(), std::chrono::milliseconds(0));
+                    can_id = receiver_->receive(tmp.data(), 0);
                     data.assign(tmp.begin(), tmp.end());
                 }
+
+                RCLCPP_INFO_ONCE(rclcpp::get_logger("CanReceiverDriver"), "First CAN frame received successfully!");
+
                 uint8_t gripper_id = can_id.identifier() & 0x000000FF;
-                if (gripper_id > 6)
-                {
-                    RCLCPP_INFO(rclcpp::get_logger("CanReceiverDriver"), "button_id:%d", gripper_id);
-                }
 
                 if (gripper_id == 0x8F)
                 {
@@ -281,12 +296,14 @@ namespace motor_driver
                 else
                 {
                     motor_id = can_id.identifier() & 0x000000FF;
+
                     if (motor_status_map_[write_index].find(motor_id) == motor_status_map_[write_index].end())
                     {
                         motor_status_map_[write_index][motor_id] = std::make_shared<Motor_Status>();
                     }
                     status = motor_status_map_[write_index][motor_id];
                     CanReceiverParser::parse(can_id, data, use_canfd_, status, rclcpp::get_logger("can_receiver_driver"));
+
                     received_motor_ids_per_buffer_[write_index].insert(motor_id);
                     RCLCPP_DEBUG(rclcpp::get_logger("CanReceiverDriver"),
                                  "Received motor ID: %d (buffer %d, %lu/%d)", motor_id, write_index,
@@ -335,25 +352,28 @@ namespace motor_driver
     void CanReceiverDriver::run_receive_loop()
     {
         rclcpp::Rate rate(1000);
-        RCLCPP_INFO(rclcpp::get_logger("can_receiver_driver"), "Starting non-blocking CAN receive loop");
+        RCLCPP_INFO(rclcpp::get_logger("can_receiver_driver"), "Starting CAN receive loop (CANFD: %s)", use_canfd_ ? "enabled" : "disabled");
+
         while (rclcpp::ok())
         {
-            bool received = receive_once_nonblocking();
-            if (!received)
-            {
-                RCLCPP_DEBUG(rclcpp::get_logger("can_receiver_driver"), "No can frame received");
-            }
+            receive_once_nonblocking();
             rate.sleep();
         }
-        RCLCPP_INFO(rclcpp::get_logger("can_receiver_driver"), "Exiting non-blocking CAN receive loop");
+
+        RCLCPP_INFO(rclcpp::get_logger("can_receiver_driver"), "Exiting CAN receive loop");
     }
 
     std::shared_ptr<Motor_Status> CanReceiverDriver::get_motor_status(uint8_t motor_id) const
     {
         std::shared_lock lock(motor_status_mutex_);
         int read_index = current_buffer_index_.load();
+
         auto it = motor_status_map_[read_index].find(motor_id);
-        return it != motor_status_map_[read_index].end() ? it->second : nullptr;
+        if (it == motor_status_map_[read_index].end())
+        {
+            return nullptr;
+        }
+        return it->second;
     }
     uint8_t CanReceiverDriver::get_button_status() const
     {

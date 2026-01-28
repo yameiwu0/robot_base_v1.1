@@ -8,13 +8,12 @@
 #include <optional>
 #include <common_defs.hpp>
 #include <mutex>
-#include "ros2_socketcan/socket_can_id.hpp"
-#include "ros2_socketcan/socket_can_sender.hpp"
+#include "native_socketcan.hpp"
 
 namespace motor_driver
 {
 
-    using namespace drivers::socketcan;
+    using namespace native_socketcan;
 
     typedef struct
     {
@@ -67,7 +66,7 @@ namespace motor_driver
         void send_packet(const GenericCanTxPacket &packet);
 
     private:
-        std::unique_ptr<SocketCanSender> sender_;
+        std::unique_ptr<CanSender> sender_;
         std::mutex send_mutex_;
         bool use_canfd_;
     };

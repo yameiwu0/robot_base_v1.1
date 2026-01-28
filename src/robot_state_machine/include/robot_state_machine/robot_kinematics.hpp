@@ -7,11 +7,9 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include "geometry_msgs/msg/pose.hpp"
 #include "geometry_msgs/msg/twist.hpp"
-#include "geometry_msgs/msg/twist_stamped.hpp"
 #include "robot_interfaces/msg/robot_control_msg.hpp"
 #include "robot_interfaces/msg/tool_config.hpp"
 #include <ament_index_cpp/get_package_share_directory.hpp>
-#include <trajectory_msgs/msg/joint_trajectory.hpp>
 #include <mutex>
 #include <memory>
 #include <vector>
@@ -19,8 +17,6 @@
 #include <string>
 #include <fstream>
 #include <Eigen/Dense>
-#include <Eigen/Sparse>
-// #include <OsqpEigen/OsqpEigen.h>
 #include <kdl_parser/kdl_parser.hpp>
 #include <urdf/model.h>
 #include <kdl/chain.hpp>
@@ -29,10 +25,7 @@
 #include <kdl/chainfksolverpos_recursive.hpp>
 #include <kdl/jntarray.hpp>
 #include <kdl/jacobian.hpp>
-#include <kdl/chainjnttojacsolver.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
-#include <tf2_ros/transform_broadcaster.h>
-#include <geometry_msgs/msg/transform_stamped.hpp>
 
 enum class Direction
 {
@@ -110,6 +103,17 @@ public:
     bool moveToPose(const geometry_msgs::msg::Pose &targetPose);
 
     /**
+     * @brief 使用 trac_ik 计算逆运动学（从位姿到关节位置）
+     * @param target_pose 目标位姿
+     * @param seed_joint_positions 初始关节位置（用于 IK 求解的种子值）
+     * @param output_joint_positions 输出的关节位置
+     * @return true 如果 IK 求解成功，否则false
+     */
+    bool computeIK(const geometry_msgs::msg::Pose &target_pose,
+                   const std::vector<double> &seed_joint_positions,
+                   std::vector<double> &output_joint_positions);
+
+    /**
      * @brief 移动机械臂到指定关节角度（阻塞执行）
      * @param targetJointPositions 目标关节角度数组
      * @return true 如果规划及执行成功，否则false
@@ -127,9 +131,10 @@ public:
     /**
      * @brief 生成关节组速度的指令
      * @param velocities 关节速度数组
+     * @param efforts 关节力矩数组（可选，默认为空）
      * @return robot_interfaces::msg::RobotControlMsg 指令消息
      */
-    robot_interfaces::msg::RobotControlMsg generate_joint_velocity_command(const std::vector<double> &velocities);
+    robot_interfaces::msg::RobotControlMsg generate_joint_velocity_command(const std::vector<double> &velocities, const std::vector<double> &efforts);
 
     /**
      * @brief 生成指定关节位置的指令
@@ -164,7 +169,7 @@ public:
      * @param motor_mode 电机模式
      * @return robot_interfaces::msg::RobotControlMsg 指令消息
      */
-    robot_interfaces::msg::RobotControlMsg robotic_arm_move_stop(uint8_t motor_mode);
+    robot_interfaces::msg::RobotControlMsg robotic_arm_move_stop(uint8_t motor_mode,std::vector<double> effort);
 
     // ----------------- advanced movement functions -----------------
     bool move_in_line(const geometry_msgs::msg::Pose &current_pose, Direction direction, double delta_pos = 0.01);
@@ -188,8 +193,12 @@ public:
     const std::map<std::string, std::pair<double, double>> &get_joint_limits() const;
     std::vector<std::string> get_joint_names() const;
     geometry_msgs::msg::Pose get_current_pose() const;
+    // 通过关节位置计算正运动学（用于预测未来位姿）
+    bool computeForwardKinematics(const std::vector<double>& joint_positions, geometry_msgs::msg::Pose& output_pose) const;
     void speed_config_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg);
     void tool_config_callback(const robot_interfaces::msg::ToolConfig::SharedPtr msg);
+    // 获取TCP偏移（工具相对于末端执行器的位姿）
+    geometry_msgs::msg::Pose get_tcp_offset() const { return tcp_offset; }
 
 private:
     rclcpp::Node::SharedPtr node_;

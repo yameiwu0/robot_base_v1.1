@@ -72,9 +72,16 @@ class TrajectorySmoother(Node):
 def main():
     rclpy.init()
     node = TrajectorySmoother()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass  # Quiet exit on Ctrl+C
+    finally:
+        try:
+            node.destroy_node()
+            rclpy.shutdown()
+        except Exception:
+            pass  # Ignore shutdown errors (context may already be shut down)
 
 if __name__ == '__main__':
     main()

@@ -9,7 +9,7 @@ void RobotKinematics::initialize(const rclcpp::Node::SharedPtr &node)
     node_->declare_parameter<std::string>("robot_model_name", "arm620");
     robot_model_name = node_->get_parameter("robot_model_name").as_string();
 
-    node_->declare_parameter<double>("speed_scaling", 1.0);
+    node_->declare_parameter<double>("speed_scaling", 0.5);
     double init_speed_scaling = node_->get_parameter("speed_scaling").as_double();
     speed_config_sub_ = node_->create_subscription<std_msgs::msg::Float64MultiArray>("/motion_config", 10, std::bind(&RobotKinematics::speed_config_callback, this, std::placeholders::_1));
     tool_config_sub_ = node_->create_subscription<robot_interfaces::msg::ToolConfig>("/tool_config", 10, std::bind(&RobotKinematics::tool_config_callback, this, std::placeholders::_1));
@@ -88,7 +88,14 @@ bool RobotKinematics::init_kdl(const std::string &robot_model_name, const std::s
         RCLCPP_ERROR(node_->get_logger(), "Failed to parse URDF string into urdf::Model.");
         return false;
     }
-    RCLCPP_INFO(node_->get_logger(), "Successfully initialized KDL.");
+    
+    // Initialize forward kinematics solver
+    fk_solver_ = std::make_unique<KDL::ChainFkSolverPos_recursive>(kdl_chain_);
+    
+    // Initialize Jacobian solver
+    jacobian_solver_ = std::make_unique<KDL::ChainJntToJacSolver>(kdl_chain_);
+    
+    RCLCPP_INFO(node_->get_logger(), "Successfully initialized KDL (chain with %u joints).", kdl_chain_.getNrOfJoints());
     return true;
 }
 
@@ -326,6 +333,43 @@ bool RobotKinematics::moveToJointPositions(const std::vector<double> &target_joi
     return result;
 }
 
+bool RobotKinematics::computeIK(const geometry_msgs::msg::Pose &target_pose,
+                               const std::vector<double> &seed_joint_positions,
+                               std::vector<double> &output_joint_positions)
+{
+    // 应用 TCP 偏移
+    geometry_msgs::msg::Pose wrist_pose = applyToolOffset(target_pose);
+    
+    // 设置种子关节位置
+    arm_->setJointValueTarget(seed_joint_positions);
+    
+    // 设置目标位姿
+    arm_->setPoseTarget(wrist_pose);
+    
+    // 使用 MoveIt 的 IK 求解器（已配置 trac_ik）计算关节位置
+    moveit::core::RobotStatePtr robot_state = arm_->getCurrentState();
+    const moveit::core::JointModelGroup* joint_model_group = arm_->getCurrentState()->getJointModelGroup(arm_->getName());
+    
+    // 设置种子状态
+    robot_state->setJointGroupPositions(joint_model_group, seed_joint_positions);
+    robot_state->update();
+    
+    // 计算 IK
+    bool found_ik = robot_state->setFromIK(joint_model_group, wrist_pose, 0.1);  // 0.1秒超时
+    
+    if (found_ik)
+    {
+        // 获取计算得到的关节位置
+        robot_state->copyJointGroupPositions(joint_model_group, output_joint_positions);
+        return true;
+    }
+    else
+    {
+        RCLCPP_WARN(node_->get_logger(), "IK solution not found for target pose");
+        return false;
+    }
+}
+
 std::vector<geometry_msgs::msg::Pose> RobotKinematics::generate_movec_waypoints(
     const geometry_msgs::msg::Pose &start_pose,
     const geometry_msgs::msg::Pose &mid_pose,
@@ -422,7 +466,10 @@ robot_interfaces::msg::RobotControlMsg RobotKinematics::generate_joint_velocity_
 {
     robot_interfaces::msg::RobotControlMsg control_msg;
     control_msg.motor_enable_flag.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::MOTOR_ENABLE);
-    control_msg.motor_mode.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::SPEED_MODE);
+    control_msg.motor_mode.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::EFFORT_POSITION_MODE);
+    control_msg.effort.assign(MOTOR_NUM, 0.0f);
+    control_msg.kp.assign(MOTOR_NUM, 0);
+    control_msg.kd.assign(MOTOR_NUM, 10);
     control_msg.velocity.resize(MOTOR_NUM, 0.0f);
     if (joint_idx >= MOTOR_NUM)
     {
@@ -435,7 +482,7 @@ robot_interfaces::msg::RobotControlMsg RobotKinematics::generate_joint_velocity_
     return control_msg;
 }
 
-robot_interfaces::msg::RobotControlMsg RobotKinematics::generate_joint_velocity_command(const std::vector<double> &velocities)
+robot_interfaces::msg::RobotControlMsg RobotKinematics::generate_joint_velocity_command(const std::vector<double> &velocities, const std::vector<double> &efforts)
 {
     robot_interfaces::msg::RobotControlMsg control_msg;
     if (velocities.size() != MOTOR_NUM)
@@ -444,24 +491,40 @@ robot_interfaces::msg::RobotControlMsg RobotKinematics::generate_joint_velocity_
         return control_msg;
     }
     control_msg.motor_enable_flag.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::MOTOR_ENABLE);
-    control_msg.motor_mode.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::SPEED_MODE);
+    control_msg.motor_mode.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::EFFORT_POSITION_MODE);
     control_msg.velocity.resize(MOTOR_NUM, 0.0f);
+    control_msg.kp.assign(MOTOR_NUM, 0);
+    control_msg.kd.assign(MOTOR_NUM, 10);
     control_msg.velocity = velocities;
     control_msg.position.clear();
-    control_msg.effort.clear();
+
+    // 如果提供了力矩值，则使用；否则清空
+    //RCLCPP_ERROR(node_->get_logger(), "Size of velocities: %lu", efforts.size());
+    if (efforts.size() == MOTOR_NUM)
+    {
+        control_msg.effort.resize(MOTOR_NUM);
+        control_msg.effort = efforts;
+    }
+    else
+    {
+        control_msg.effort.clear();
+    }
+
     return control_msg;
 }
 
-robot_interfaces::msg::RobotControlMsg RobotKinematics::robotic_arm_move_stop(uint8_t motor_mode)
+robot_interfaces::msg::RobotControlMsg RobotKinematics::robotic_arm_move_stop(uint8_t motor_mode,std::vector<double> effort)
 {
     robot_interfaces::msg::RobotControlMsg control_msg;
     control_msg.motor_enable_flag.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::MOTOR_ENABLE);
-    if (motor_mode == robot_interfaces::msg::RobotControlMsg::SPEED_MODE)
+    if (motor_mode == robot_interfaces::msg::RobotControlMsg::EFFORT_POSITION_MODE)
     {
-        control_msg.motor_mode.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::SPEED_MODE);
+        control_msg.motor_mode.assign(MOTOR_NUM, robot_interfaces::msg::RobotControlMsg::EFFORT_POSITION_MODE);
         control_msg.velocity.assign(MOTOR_NUM, 0.0f);
+        control_msg.kp.assign(MOTOR_NUM, 0);
+    	control_msg.kd.assign(MOTOR_NUM, 10);
         control_msg.position.clear();
-        control_msg.effort.clear();
+        control_msg.effort=effort;
     }
     else if (motor_mode == robot_interfaces::msg::RobotControlMsg::POSITION_ABS_MODE)
     {
@@ -672,6 +735,51 @@ std::vector<std::string> RobotKinematics::get_joint_names() const
 geometry_msgs::msg::Pose RobotKinematics::get_current_pose() const
 {
     return arm_->getCurrentPose().pose;
+}
+
+bool RobotKinematics::computeForwardKinematics(const std::vector<double>& joint_positions, geometry_msgs::msg::Pose& output_pose) const
+{
+    if (!fk_solver_)
+    {
+        RCLCPP_ERROR(node_->get_logger(), "Forward kinematics solver not initialized");
+        return false;
+    }
+    
+    if (joint_positions.size() != kdl_chain_.getNrOfJoints())
+    {
+        RCLCPP_ERROR(node_->get_logger(), "Joint positions size mismatch: expected %u, got %zu", 
+                    kdl_chain_.getNrOfJoints(), joint_positions.size());
+        return false;
+    }
+    
+    // 转换为 KDL::JntArray
+    KDL::JntArray kdl_joints(joint_positions.size());
+    for (size_t i = 0; i < joint_positions.size(); ++i)
+    {
+        kdl_joints(i) = joint_positions[i];
+    }
+    
+    // 计算正运动学
+    KDL::Frame frame;
+    if (fk_solver_->JntToCart(kdl_joints, frame) != 0)
+    {
+        RCLCPP_ERROR(node_->get_logger(), "Failed to compute forward kinematics");
+        return false;
+    }
+    
+    // 转换为 geometry_msgs::Pose
+    output_pose.position.x = frame.p.x();
+    output_pose.position.y = frame.p.y();
+    output_pose.position.z = frame.p.z();
+    
+    frame.M.GetQuaternion(
+        output_pose.orientation.x,
+        output_pose.orientation.y,
+        output_pose.orientation.z,
+        output_pose.orientation.w
+    );
+    
+    return true;
 }
 
 

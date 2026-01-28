@@ -7,11 +7,6 @@ public:
     {
         RCLCPP_INFO(this->get_logger(), "robot_sdk node has been started!");
 
-        // 声明kinematics参数供MoveIt使用
-        this->declare_parameter("arm.kinematics_solver", "kdl_kinematics_plugin/KDLKinematicsPlugin");
-        this->declare_parameter("arm.kinematics_solver_search_resolution", 0.005);
-        this->declare_parameter("arm.kinematics_solver_timeout", 0.005);
-
         subscriber_qt_cmd_ = this->create_service<robot_interfaces::srv::SdkRecv>("/sdk_cmd",
                                                                                   std::bind(&RobotSDK::working_mode_callback, this, std::placeholders::_1, std::placeholders::_2));
         // 对真实机械臂使用这段实时获取当前关节位置
@@ -21,6 +16,7 @@ public:
         mode_pub_ = this->create_publisher<std_msgs::msg::UInt8>("robotic_arm_control_mode", 10);
         movej_pub_ = this->create_publisher<std_msgs::msg::Float64MultiArray>("movej_action", 10);
         movel_pub_ = this->create_publisher<std_msgs::msg::Float64MultiArray>("movel_action", 10);
+        cartesian_pub_ = this->create_publisher<std_msgs::msg::Float64MultiArray>("cartesian_action", 10);
         motion_config_pub = this->create_publisher<std_msgs::msg::Float64MultiArray>("motion_config", 10);
         // movec_pub_            = this->create_publisher<robot_interfaces::msg::MoveCAction>("movec_action", 10);
         teach_pub_ = this->create_publisher<std_msgs::msg::String>("teach_action", 10);
@@ -39,6 +35,7 @@ private:
     rclcpp::Publisher<std_msgs::msg::UInt8>::SharedPtr mode_pub_;
     rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr movej_pub_;
     rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr movel_pub_;
+    rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr cartesian_pub_;
     rclcpp::Publisher<robot_interfaces::msg::KeyPressedAction>::SharedPtr jointctrl_pub_;
     // rclcpp::Publisher<robot_interfaces::msg::MoveCAction>::SharedPtr movec_pub_;
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr teach_pub_;
@@ -82,6 +79,12 @@ private:
         }
         case CARTESIAN:
         {
+            goal_info.data.resize(6, 0.0);
+            for (int i = 0; i < 6; i++)
+            {
+                goal_info.data[i] = request->arm_pose_goal.data[i];
+            }
+            cartesian_pub_->publish(goal_info);
             break;
         }
         case MOVE_J:

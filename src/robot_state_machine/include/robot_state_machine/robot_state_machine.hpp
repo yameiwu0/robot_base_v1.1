@@ -113,7 +113,8 @@ class StateMachine : public rclcpp :: Node {
         uint8_t current_mode_;
         rclcpp::Subscription<std_msgs::msg::UInt8>::SharedPtr mode_sub;
         rclcpp::Subscription<robot_interfaces::msg::KeyPressedAction>::SharedPtr jointctrl_sub_;
-        rclcpp::Subscription<robot_interfaces::msg::KeyPressedAction>::SharedPtr cartesian_sub_;
+        rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr cartesian_sub_;
+        rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr cartesian_position_sub_;
         rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr movej_sub_;
         rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr movel_sub_;
         rclcpp::Subscription<robot_interfaces::msg::MoveCAction>::SharedPtr movec_sub_;
@@ -130,6 +131,7 @@ class StateMachine : public rclcpp :: Node {
         std::mutex jointctrl_mutex_;
         int active_joint_index_ = -1;
         float active_joint_speed_ = 0.0f;
+        std::chrono::steady_clock::time_point last_joint_cmd_time_;  // 关节控制命令时间戳
 
         /* CARTESIAN mode */
         std::thread cartesian_thread_;
@@ -144,6 +146,7 @@ class StateMachine : public rclcpp :: Node {
         std::atomic_bool playback_stop_flag_;
         rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_states_sub_;
         rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr gravity_sub;
+        rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr gravity_torque_sub_;
         rclcpp::Publisher<trajectory_msgs::msg::JointTrajectory>::SharedPtr raw_traj_pub_;
         rclcpp::Publisher<std_msgs::msg::String>::SharedPtr record_pub_;
         /* SAVE / LOAD STATE mode */
@@ -154,6 +157,8 @@ class StateMachine : public rclcpp :: Node {
         
         /* Teach and Teach Repeat*/
         sensor_msgs::msg::JointState::SharedPtr latest_joint_states_;
+        mutable std::vector<double> latest_gravity_torque_;  // 从gravity_torque topic接收的重力补偿力矩
+        mutable std::mutex gravity_torque_mutex_;  // 保护latest_gravity_torque_的互斥锁
         std::unique_ptr<rosbag2_cpp::Writer> teach_bag_writer_;
         std::unique_ptr<rosbag2_cpp::Reader> play_bag_reader_;
         std::ofstream teach_txt_file_;
@@ -171,18 +176,38 @@ class StateMachine : public rclcpp :: Node {
 
         /* CARTESIAN mode */
         void cartesian_move_thread();
-        void cartesian_action_callback(const robot_interfaces::msg::KeyPressedAction::SharedPtr msg);
+        void cartesian_action_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg);
+        // 辅助函数：获取最新的重力补偿力矩（用于停止场景）
+        std::vector<double> getLatestGravityEfforts(const std::vector<double>& current_gravity_efforts) const;
+        // 统一停止运动函数
+        void stopCartesianMotion(const std::vector<double>& gravity_efforts, const std::string& reason = "");
         std::vector<double> velocities;
         bool use_tool_frame;
         std::mutex velocities_mutex_;
         rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cer_vel_pub_;
         rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr angular_vel_sub_;
         void angular_vel_callback(const std_msgs::msg::Float64MultiArray vel_msg);
+        geometry_msgs::msg::Twist last_twist_;  // 缓存的笛卡尔速度命令
+        std::chrono::steady_clock::time_point last_twist_time_;  // 命令时间戳
+
+        /* CARTESIAN position mode (基于线性插值 + IK + TOTG) */
+        void cartesian_position_thread(const geometry_msgs::msg::Pose& start_pose, const geometry_msgs::msg::Pose& target_pose);
+        void cartesian_position_action_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg);
+        std::thread cartesian_position_thread_;
+        std::atomic<bool> stop_cartesian_position_thread_{false};
+        std::atomic<bool> cartesian_position_thread_running_{false};
+        std::mutex cartesian_position_mutex_;
+        geometry_msgs::msg::Twist last_position_twist_;  // 缓存的笛卡尔速度命令（用于位置积分）
+        std::chrono::steady_clock::time_point last_position_twist_time_;  // 命令时间戳
+        std::atomic<bool> planning_in_progress_{false};  // 规划执行中标志
+        std::vector<double> pending_target_joints_;  // 待规划的目标关节位置
+        std::mutex planning_mutex_;  // 规划相关互斥锁
 
         void movej_action_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg);
         void movel_action_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg);
         void movec_action_callback(const robot_interfaces::msg::MoveCAction::SharedPtr msg);
         void joint_states_callback(const sensor_msgs::msg::JointState::SharedPtr msg);
+        void gravity_torque_callback(const sensor_msgs::msg::JointState::SharedPtr msg);
 
         /* TEACH and TEACHREPEAT mode */
         void teach_action_callback(const std_msgs::msg::String::SharedPtr msg);
@@ -192,11 +217,9 @@ class StateMachine : public rclcpp :: Node {
         JointRecorder recorder_;
 
         /* SAVESTATE and LOADSTATE mode */
-        void save_current_state_to_db(const std::string& state_name);
-        void delete_state_from_db(const std::string& state_name);
-        void load_state_from_db(const std::string& state_name);
-        void save_delete_state_callback(const robot_interfaces::msg::StateAction::SharedPtr msg);
-        void load_state_callback(const std_msgs::msg::String::SharedPtr msg);
+        void save_state_to_txt(const std::string& state_name);
+        void delete_state_txt(const std::string& state_name);
+        void load_state_from_txt(const std::string& state_name);
 
         /*Gripper Control mode*/
         rclcpp::Subscription<robot_interfaces::msg::GripperControl>::SharedPtr gripper_sub_;
@@ -210,11 +233,23 @@ class StateMachine : public rclcpp :: Node {
 
         /*button control*/
         rclcpp::Publisher<std_msgs::msg::UInt8>::SharedPtr button_states_pub;
+        
+        /*warn reach limit*/
+        rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr warn_reach_limit_pub_;  // 发布warn_reach_limit标志
 
         /*usr param set*/
         rclcpp::Subscription<robot_interfaces::msg::GenericMotorParameter>::SharedPtr usr_param_sub_;
         rclcpp::Publisher<robot_interfaces::msg::GenericMotorParameter>::SharedPtr usr_param_pub;
         void usr_param_callback(const robot_interfaces::msg::GenericMotorParameter::SharedPtr msg);
+        
+        /*tool config*/
+        geometry_msgs::msg::Pose tcp_offset;  // TCP偏移（工具相对于末端执行器的位姿）
+        rclcpp::Subscription<robot_interfaces::msg::ToolConfig>::SharedPtr tool_config_sub_;
+        void tool_config_callback(const robot_interfaces::msg::ToolConfig::SharedPtr msg);
+        
+        // 初始化辅助方法
+        void initializeSubscriptions();
+        void initializePublishers();
 };
 
 #endif

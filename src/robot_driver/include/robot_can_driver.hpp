@@ -3,8 +3,6 @@
 
 #include "can_sender_driver.hpp"
 #include "can_receiver_driver.hpp"
-#include "ros2_socketcan/socket_can_sender.hpp"
-#include "ros2_socketcan/socket_can_receiver.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include <memory>
 #include <mutex>
@@ -49,7 +47,6 @@ namespace motor_driver
         std::thread receive_thread_;
         std::atomic<bool> running_{false};
         bool use_canfd_;
-        std::unique_ptr<SocketCanSender> sender_;
     };
 
 } // namespace motor_driver

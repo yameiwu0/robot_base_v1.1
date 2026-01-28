@@ -55,6 +55,15 @@ class GravityCompensator(Node):
         self.dq_max = 2.0
         self.dq_singularity_threshold = 3.0  # 奇异点检测阈值
 
+        # 获取 tool0 的 frame ID
+        if self.model.existFrame("tool0"):
+            self.tool0_frame_id = self.model.getFrameId("tool0")
+            self.get_logger().info(f"找到 tool0 frame, ID: {self.tool0_frame_id}")
+        else:
+            # 如果没有 tool0，使用 Link6
+            self.tool0_frame_id = self.model.getFrameId("Link6")
+            self.get_logger().warn(f"未找到 tool0 frame, 使用 Link6 代替, ID: {self.tool0_frame_id}")
+
         # 工具配置
         self.tool_mass = 0.0
         self.tool_com = np.zeros(3)
@@ -285,8 +294,18 @@ class GravityCompensator(Node):
             )
 
             # 使用Pinocchio计算雅可比矩阵
-            ee_frame = self.model.njoints - 1
-            J = pin.computeJointJacobian(self.model, self.data, self.q, ee_frame)  # 6xN
+            # 先更新运动学
+            pin.forwardKinematics(self.model, self.data, self.q)
+            pin.updateFramePlacements(self.model, self.data) # 这一步很重要，更新所有Frame位置
+
+            # 使用 tool0 frame 计算雅可比矩阵（使用WORLD坐标系）
+            J = pin.computeFrameJacobian(self.model, self.data, self.q, self.tool0_frame_id, pin.ReferenceFrame.WORLD)  # 6xN
+
+            # 打印调试信息
+            self.get_logger().info(
+                f"使用 frame ID: {self.tool0_frame_id} (tool0), 雅可比形状: {J.shape}",
+                throttle_duration_sec=5.0
+            )
 
             # SVD分解计算可操作度
             s = np.linalg.svd(J, compute_uv=False)  # 只计算奇异值，不需要U和Vt
@@ -294,9 +313,31 @@ class GravityCompensator(Node):
             min_singular_value = s[-1]   # 最小奇异值
 
             # 根据可操作度自适应调整阻尼系数
-            lambda_min = 0.001        # 最小阻尼（远离奇异点）
-            lambda_max = 0.1          # 最大阻尼（奇异点附近）
-            w_threshold = 0.01        # 可操作度阈值
+            lambda_min = 0.01         # 最小阻尼（远离奇异点）- 增加基础阻尼
+            lambda_max = 0.5          # 最大阻尼（奇异点附近）- 增加最大阻尼
+            w_threshold = 0.0001      # 可操作度阈值 - 提高阈值以更早检测奇异点
+            w_critical = 0.00001      # 临界阈值 - 低于此值停止运动
+
+            # 打印调试信息
+            self.get_logger().info(
+                f"雅可比奇异值: [{s[0]:.6f}, {s[1]:.6f}, {s[2]:.6f}, {s[3]:.6f}, {s[4]:.6f}, {s[5]:.6f}]",
+                throttle_duration_sec=2.0
+            )
+            self.get_logger().info(
+                f"可操作度: {manipulability:.9f}, 最小奇异值: {min_singular_value:.6f}",
+                throttle_duration_sec=1.0
+            )
+
+            # 检查是否在临界奇异点
+            if manipulability < w_critical:
+                self.get_logger().error(
+                    f"机器人处于严重奇异点！可操作度: {manipulability:.9f} < {w_critical:.9f}\n"
+                    f"停止运动以避免不可控行为！"
+                )
+                out_msg = Float64MultiArray()
+                out_msg.data = [0.0] * self.model.nq
+                self.joint_velocity_pub.publish(out_msg)
+                return
 
             if manipulability < w_threshold:
                 # 接近奇异点，增加阻尼
@@ -338,10 +379,61 @@ class GravityCompensator(Node):
                 out_msg = Float64MultiArray()
                 out_msg.data = [0.0] * self.model.nq
                 self.joint_velocity_pub.publish(out_msg)
-                return
+                #return
 
             # 限幅
             dq = np.clip(dq, -self.dq_max, self.dq_max)
+
+            # 验证：计算实际产生的笛卡尔速度
+            v_actual = J @ dq
+            v_error = v_actual - v_ee
+            error_norm = np.linalg.norm(v_error)
+
+            # 计算线速度和角速度的误差
+            linear_error_norm = np.linalg.norm(v_error[:3])
+            angular_error_norm = np.linalg.norm(v_error[3:])
+
+            # 打印验证信息
+            self.get_logger().info(
+                f"期望笛卡尔速度: [{v_ee[0]:.6f}, {v_ee[1]:.6f}, {v_ee[2]:.6f}, "
+                f"{v_ee[3]:.6f}, {v_ee[4]:.6f}, {v_ee[5]:.6f}]",
+                throttle_duration_sec=1.0
+            )
+            self.get_logger().info(
+                f"实际笛卡尔速度: [{v_actual[0]:.6f}, {v_actual[1]:.6f}, {v_actual[2]:.6f}, "
+                f"{v_actual[3]:.6f}, {v_actual[4]:.6f}, {v_actual[5]:.6f}]",
+                throttle_duration_sec=1.0
+            )
+            self.get_logger().info(
+                f"速度误差范数: {error_norm:.6f} (线速度误差: [{v_error[0]:.6f}, {v_error[1]:.6f}, {v_error[2]:.6f}])",
+                throttle_duration_sec=1.0
+            )
+            self.get_logger().info(
+                f"关节速度: [{dq[0]:.6f}, {dq[1]:.6f}, {dq[2]:.6f}, "
+                f"{dq[3]:.6f}, {dq[4]:.6f}, {dq[5]:.6f}] rad/s",
+                throttle_duration_sec=1.0
+            )
+
+            # 检查是否有意外的方向运动
+            # 如果期望速度在某个方向为0，但实际速度超过阈值，则警告
+            unexpected_motion_threshold = 0.003  # 3mm/s
+            for i, axis_name in enumerate(['x', 'y', 'z']):
+                if abs(v_ee[i]) < 1e-6 and abs(v_actual[i]) > unexpected_motion_threshold:
+                    self.get_logger().warn(
+                        f"检测到{axis_name}方向意外运动！期望: {v_ee[i]:.6f}, 实际: {v_actual[i]:.6f} m/s",
+                        throttle_duration_sec=1.0
+                    )
+
+            # 如果线速度误差过大，降低速度或停止
+            max_linear_error = 0.01  # 10mm/s的误差阈值
+            if linear_error_norm > max_linear_error:
+                self.get_logger().warn(
+                    f"线速度误差过大: {linear_error_norm:.6f} m/s > {max_linear_error:.6f} m/s\n"
+                    f"可能由于奇异点导致，降低速度到50%",
+                    throttle_duration_sec=1.0
+                )
+                # 降低速度
+                dq = dq * 0.5
 
             # 发布关节速度
             out_msg      = Float64MultiArray()
@@ -354,7 +446,14 @@ class GravityCompensator(Node):
 def main(args=None): 
     rclpy.init(args=args)
     node = GravityCompensator()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass  # Quiet exit on Ctrl+C
+    finally:
+        try:
+            node.destroy_node()
+            rclpy.shutdown()
+        except Exception:
+            pass  # Ignore shutdown errors (context may already be shut down)
 

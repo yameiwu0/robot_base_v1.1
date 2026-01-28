@@ -12,14 +12,13 @@
 #include <common_defs.hpp>
 #include "rclcpp/rclcpp.hpp"
 #include "can_msgs/msg/frame.hpp"
-#include "ros2_socketcan/socket_can_id.hpp"
-#include "ros2_socketcan/socket_can_receiver.hpp"
+#include "native_socketcan.hpp"
 #include "std_msgs/msg/string.hpp"
 #include <std_msgs/msg/u_int8.hpp>
 namespace motor_driver
 {
 
-    using namespace drivers::socketcan;
+    using namespace native_socketcan;
 
     // 电机数据结构体定义
     typedef struct
@@ -81,7 +80,7 @@ namespace motor_driver
         mutable std::shared_mutex motor_status_mutex_;
         std::unordered_set<uint8_t> received_motor_ids_;
         std::unordered_map<int, std::unordered_set<uint8_t>> received_motor_ids_per_buffer_;
-        std::unique_ptr<SocketCanReceiver> receiver_;
+        std::unique_ptr<CanReceiver> receiver_;
         bool receive_once_nonblocking();
     };
 
