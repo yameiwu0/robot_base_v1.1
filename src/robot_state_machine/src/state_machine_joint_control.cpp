@@ -46,8 +46,6 @@ void StateMachine::jointctrl_thread()
     std::vector<double> gravity_efforts;
     RCLCPP_INFO(this->get_logger(), "Joint control thread started...");
 
-    rclcpp::Rate rate(100);  // 100Hz (10ms周期，与 cartesian_move_thread 一致)
-
     while (!stop_jointctrl_thread_)
     {
         // 获取重力补偿力矩（每周期更新，从gravity_torque topic获取）
@@ -70,10 +68,10 @@ void StateMachine::jointctrl_thread()
             std::lock_guard<std::mutex> lock(jointctrl_mutex_);
             // 使用 steady_clock 进行超时检查（单调时间，不受 use_sim_time 影响）
             auto now = std::chrono::steady_clock::now();
-            if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_joint_cmd_time_).count() > 100)
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_joint_cmd_time_).count() > 3000)
             {
                 // 命令超时 → 紧急停止
-                RCLCPP_WARN(this->get_logger(), "Joint control command timeout (>100ms), stopping...");
+                RCLCPP_WARN(this->get_logger(), "Joint control command timeout (>3s), stopping...");
 
                 // 发送零速度命令（保持重力补偿）
                 std::vector<double> zero(6, 0.0);
@@ -124,8 +122,6 @@ void StateMachine::jointctrl_thread()
 
         RCLCPP_INFO_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
                            "Joint %d speed command: %.3f", joint_index + 1, command_speed);
-
-        rate.sleep();
     }
 
     // 线程退出时发送停止命令（保持重力补偿）

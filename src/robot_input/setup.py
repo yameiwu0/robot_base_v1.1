@@ -17,7 +17,6 @@ setup(
     maintainer_email='d570737261@163.com',
     description='TODO: Package description',
     license='TODO: License declaration',
-    tests_require=['pytest', 'ament_pytest_ros', 'rclpy'],
     entry_points={
         'console_scripts': [
             'robot_input_keyboard = keyboard.keyboard_controller:main',

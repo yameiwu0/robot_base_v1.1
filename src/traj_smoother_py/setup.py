@@ -19,7 +19,6 @@ setup(
     maintainer_email='1959711225@qq.com',
     description='TODO: Package description',
     license='TODO: License declaration',
-    tests_require=['pytest'],
     entry_points={
     'console_scripts': [
         'traj_smoother = traj_smoother_py.smoother_node:main',

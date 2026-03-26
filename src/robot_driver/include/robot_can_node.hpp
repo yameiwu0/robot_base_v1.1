@@ -21,6 +21,7 @@
 #include <queue>
 #include <fstream>
 #include <sstream>
+#include <filesystem>
 typedef struct
 {
     uint8_t motor_id;
@@ -55,6 +56,7 @@ private:
     void motor_parameter_get_callback(const std_msgs::msg::UInt8 msg);
     void debug_parameter_get_callback(const std_msgs::msg::UInt8 msg);
     void recordCallback(const std_msgs::msg::String::SharedPtr msg);
+    void teach_repeat_ready_callback(const std_msgs::msg::Bool::SharedPtr msg);
 
     rclcpp::Subscription<robot_interfaces::msg::RobotControlMsg>::SharedPtr motor_control_sub_;
     rclcpp::Subscription<robot_interfaces::msg::GripperControl>::SharedPtr gripper_control_sub_;
@@ -79,10 +81,12 @@ private:
     rclcpp::Subscription<std_msgs::msg::UInt8>::SharedPtr debug_parameter_get_sub_;
     rclcpp::Subscription<std_msgs::msg::UInt8>::SharedPtr button_status_sub_;
     rclcpp::Subscription<std_msgs::msg::String>::SharedPtr record_sub_;
+    rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr teach_repeat_ready_sub_;
     std::shared_ptr<motor_driver::RobotCanDriver> can_driver_;
     std::queue<MotorRequestTask> motor_request_queue_;
 
     bool use_canfd_;
+    bool teach_repeat_ready_{false};
     uint8_t last_mode = 0;
 
     // traj control

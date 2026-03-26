@@ -47,6 +47,10 @@ RobotCanNode::RobotCanNode(const std::string &node_name) : Node(node_name)
     record_sub_ = this->create_subscription<std_msgs::msg::String>(
             "status_record", 10,std::bind(&RobotCanNode::recordCallback, this, std::placeholders::_1));
 
+    teach_repeat_ready_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+        "teach_repeat_playback_ready", 10,
+        std::bind(&RobotCanNode::teach_repeat_ready_callback, this, std::placeholders::_1));
+
     joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
     joint_state_timer_ = this->create_wall_timer(
         std::chrono::milliseconds(10), std::bind(&RobotCanNode::publish_joint_states, this));
@@ -358,6 +362,11 @@ void RobotCanNode::recordCallback(const std_msgs::msg::String::SharedPtr msg)
         return;
     }
     RCLCPP_INFO(this->get_logger(), "Start recording motor status for 10s...");
+    if (!std::filesystem::exists("config/") || !std::filesystem::is_directory("config/"))
+    {
+        std::filesystem::create_directories("config/");
+        RCLCPP_INFO(this->get_logger(), "Directory 'config/' created.");
+    }
     std::string txt_file_path = std::string("config/") + msg->data + ".txt";
     recorder_.start(txt_file_path, can_driver_);
     // 启动定时器 1kHz 调用 record()
@@ -366,6 +375,16 @@ void RobotCanNode::recordCallback(const std_msgs::msg::String::SharedPtr msg)
             [this]() { recorder_.record(); });
 }
 
+
+
+void RobotCanNode::teach_repeat_ready_callback(const std_msgs::msg::Bool::SharedPtr msg)
+{
+    if (msg->data)
+    {
+        teach_repeat_ready_ = true;
+        RCLCPP_INFO(this->get_logger(), "Teach repeat playback ready.");
+    }
+}
 
 
 int main(int argc, char const *argv[])

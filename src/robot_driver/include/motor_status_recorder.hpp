@@ -40,8 +40,11 @@ public:
     {
         recording_ = false;
 
+        std::lock_guard<std::mutex> lock(data_mutex_);
         if (file_path_.empty() || data_cache_.empty())
+        {
             return;
+        }
 
         std::ofstream file(file_path_, std::ios::out);
         if (!file.is_open())
@@ -54,6 +57,7 @@ public:
         file << "timestamp";
         for (size_t i = 0; i < motor_driver::MOTOR_NUM; i++) file << ",pos" << i;
         for (size_t i = 0; i < motor_driver::MOTOR_NUM; i++) file << ",vel" << i;
+        for (size_t i = 0; i < motor_driver::MOTOR_NUM; i++) file << ",cur" << i;
         file << "\n";
 
         // 写缓存
@@ -62,11 +66,13 @@ public:
             file << std::fixed << std::setprecision(6) << row.timestamp;
             for (auto &p : row.positions) file << "," << p;
             for (auto &v : row.velocities) file << "," << v;
+            for (auto &c : row.currents) file << "," << c;
             file << "\n";
         }
         file.close();
+        const size_t saved_points = data_cache_.size();
         data_cache_.clear();
-        RCLCPP_INFO(rclcpp::get_logger("MotorStatusRecorder"), "Saved %zu points to %s", data_cache_.size(), file_path_.c_str());
+        RCLCPP_INFO(rclcpp::get_logger("MotorStatusRecorder"), "Saved %zu points to %s", saved_points, file_path_.c_str());
     }
 
     // 1kHz 或任意频率调用
@@ -77,7 +83,7 @@ public:
         rclcpp::Time now = rclcpp::Clock(RCL_ROS_TIME).now();
         double t = (now - start_time_).seconds();
 
-        std::vector<double> positions, velocities;
+        std::vector<double> positions, velocities, currents;
         for (uint8_t motor_id = 1; motor_id <= motor_driver::MOTOR_NUM; motor_id++)
         {
             auto motor_status = driver_->get_motor_status(motor_id);
@@ -85,16 +91,18 @@ public:
             {
                 positions.push_back(motor_status->position * motor_driver::PI / 180.0); // deg -> rad
                 velocities.push_back(motor_status->velocity);
+                currents.push_back(motor_status->current);
             }
             else
             {
                 positions.push_back(0.0);
                 velocities.push_back(0.0);
+                currents.push_back(0.0);
             }
         }
 
         std::lock_guard<std::mutex> lock(data_mutex_);
-        data_cache_.push_back({t, positions, velocities});
+        data_cache_.push_back({t, positions, velocities,currents});
     }
 
 private:
@@ -103,6 +111,7 @@ private:
         double timestamp;
         std::vector<double> positions;
         std::vector<double> velocities;
+        std::vector<double> currents;
     };
 
     std::shared_ptr<motor_driver::RobotCanDriver> driver_;

@@ -26,6 +26,7 @@
 #include "robot_interfaces/msg/generic_motor_parameter.hpp"
 #include "robot_interfaces/msg/generic_motor_operation.hpp"
 #include "robot_interfaces/msg/gripper_control.hpp"
+#include "robot_interfaces/msg/tool_config.hpp"
 #include <urdf/model.h>
 #include "common_defs.hpp"
 #include <chrono>
@@ -58,7 +59,7 @@
 #define USERPARAMSET   14
 #define USERPARAMGET   15
 #define TEACH_STOP     16
-
+#define POSE_PRINT     17
 #define JOINT1_POSITIVE 41
 #define JOINT1_NEGATIVE 42
 #define JOINT2_POSITIVE 43
@@ -117,12 +118,8 @@ class StateMachine : public rclcpp :: Node {
         rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr cartesian_position_sub_;
         rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr movej_sub_;
         rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr movel_sub_;
-        rclcpp::Subscription<robot_interfaces::msg::MoveCAction>::SharedPtr movec_sub_;
         rclcpp::Subscription<std_msgs::msg::String>::SharedPtr teach_sub_;
         rclcpp::Subscription<std_msgs::msg::String>::SharedPtr teachrepeat_sub_;
-        rclcpp::Subscription<robot_interfaces::msg::StateAction>::SharedPtr state_sd_sub_;
-        rclcpp::Subscription<std_msgs::msg::String>::SharedPtr state_load_sub_;
-        rclcpp::Publisher<robot_interfaces::msg::GenericMotorParameter>::SharedPtr debug_param_msg_pub;
         rclcpp_action::Client<control_msgs::action::FollowJointTrajectory>::SharedPtr client_;
         /* JOINTCTRL mode */
         std::thread jointctrl_thread_;
@@ -148,6 +145,7 @@ class StateMachine : public rclcpp :: Node {
         rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr gravity_sub;
         rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr gravity_torque_sub_;
         rclcpp::Publisher<trajectory_msgs::msg::JointTrajectory>::SharedPtr raw_traj_pub_;
+        rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr teach_repeat_ready_pub_;
         rclcpp::Publisher<std_msgs::msg::String>::SharedPtr record_pub_;
         /* SAVE / LOAD STATE mode */
 

@@ -17,7 +17,6 @@ setup(
     maintainer_email='D570737261@163.com',
     description='TODO: Package description',
     license='TODO: License declaration',
-    tests_require=['pytest'],
     entry_points={
         'console_scripts': [
             "robot_test_py = robot_test_py.robot_test_py:main",

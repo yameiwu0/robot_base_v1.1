@@ -20,10 +20,14 @@ void RobotCanNode::execute_next_traj()
     {
         RCLCPP_INFO(this->get_logger(), "No trajectories in pool.");
         executing_ = false;
-        uint8_t last_status = can_driver_->get_button_status();
-        if (static_cast<int>(motor_driver::BUTTONSTATUS::TEACH_REPEAT) == last_status)
+        if (teach_repeat_ready_)
         {
-            can_driver_->send_button();
+            teach_repeat_ready_ = false;
+            uint8_t last_status = can_driver_->get_button_status();
+            if (static_cast<int>(motor_driver::BUTTONSTATUS::TEACH_REPEAT) == last_status)
+            {
+                can_driver_->send_button();
+            }
         }
         return;
     }

@@ -129,7 +129,7 @@ namespace native_socketcan
 
             frame.can_id = can_id.get_raw_id();
             frame.len = len > 64 ? 64 : len;
-            frame.flags = CANFD_BRS;
+            frame.flags = 0;//CANFD_BRS
             std::memcpy(frame.data, data, frame.len);
 
             ssize_t nbytes = write(socket_fd_, &frame, sizeof(frame));

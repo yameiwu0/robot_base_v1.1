@@ -66,10 +66,6 @@ void StateMachine::initializeSubscriptions()
         "cartesian_action", qos, 
         std::bind(&StateMachine::cartesian_action_callback, this, std::placeholders::_1));
     
-    cartesian_position_sub_ = this->create_subscription<std_msgs::msg::Float64MultiArray>(
-        "cartesian_position_action", qos, 
-        std::bind(&StateMachine::cartesian_position_action_callback, this, std::placeholders::_1));
-    
     movej_sub_ = this->create_subscription<std_msgs::msg::Float64MultiArray>(
         "movej_action", qos, 
         std::bind(&StateMachine::movej_action_callback, this, std::placeholders::_1));
@@ -140,6 +136,9 @@ void StateMachine::initializePublishers()
     // 轨迹发布
     raw_traj_pub_ = this->create_publisher<trajectory_msgs::msg::JointTrajectory>(
         "/raw_joint_trajectory", 10);
+
+    teach_repeat_ready_pub_ = this->create_publisher<std_msgs::msg::Bool>(
+        "teach_repeat_playback_ready", 10);
     
     // 记录发布
     record_pub_ = this->create_publisher<std_msgs::msg::String>(

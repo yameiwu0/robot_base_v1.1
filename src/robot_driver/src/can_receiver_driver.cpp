@@ -264,6 +264,7 @@ namespace motor_driver
 
                 if (gripper_id == 0x8F)
                 {
+                    button_status_rec = 0;
                     uint8_t key[5] = {data[0], data[1], data[2], data[3], '\0'};
                     // 遍历哈希表进行匹配
                     for (uint8_t i = 0; i < PROTOCOL_COUNT; ++i)
@@ -291,7 +292,26 @@ namespace motor_driver
                         }
                         cur_status_rec_ = button_status_rec;
                     }
-                    RCLCPP_INFO(rclcpp::get_logger("CanReceiverDriver"), "button_status:%d", button_status_rec);
+                    if (button_status_rec == 0)
+                    {
+                        RCLCPP_WARN(
+                            rclcpp::get_logger("CanReceiverDriver"),
+                            "button raw key:'%s' mapped_status:%u last_status:%u current_status:%u (unknown button frame)",
+                            reinterpret_cast<const char *>(key),
+                            button_status_rec,
+                            last_status_rec_,
+                            cur_status_rec_);
+                    }
+                    else
+                    {
+                        RCLCPP_INFO(
+                            rclcpp::get_logger("CanReceiverDriver"),
+                            "button raw key:'%s' mapped_status:%u last_status:%u current_status:%u",
+                            reinterpret_cast<const char *>(key),
+                            button_status_rec,
+                            last_status_rec_,
+                            cur_status_rec_);
+                    }
                 }
                 else
                 {
@@ -356,7 +376,9 @@ namespace motor_driver
 
         while (rclcpp::ok())
         {
-            receive_once_nonblocking();
+            while (receive_once_nonblocking())
+            {
+            }
             rate.sleep();
         }
 

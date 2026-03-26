@@ -44,7 +44,9 @@ def generate_launch_description():
     robot_gravity = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('robot_dynamics'), 'launch', 'gravity_arm380.launch.py'))
     )
-
+    traj_smooth = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('traj_smoother_py'), 'launch', 'traj_smoother.launch.py'))
+    )
     
     return LaunchDescription([
         robot_driver,
@@ -54,4 +56,5 @@ def generate_launch_description():
         robot_moveit_config,
         robot_state_machine,
         robot_gravity,
+        traj_smooth,
     ])

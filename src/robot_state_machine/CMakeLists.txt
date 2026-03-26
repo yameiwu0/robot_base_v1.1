@@ -66,7 +66,6 @@ add_executable(robot_state_machine
   src/robot_joint_recorder.cpp
   src/state_machine_joint_control.cpp
   src/state_machine_cartesian_control.cpp
-  src/state_machine_cartesian_position_control.cpp
   src/state_machine_motion_planning.cpp
   src/state_machine_teach.cpp
   src/state_machine_state_management.cpp

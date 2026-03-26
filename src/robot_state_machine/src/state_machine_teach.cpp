@@ -24,7 +24,7 @@ void StateMachine::gravity_callback(const sensor_msgs::msg::JointState::SharedPt
         rbt_ctrl_msg.kp[i] = 0;
         rbt_ctrl_msg.kd[i] = 0;
     }
-    RCLCPP_ERROR(this->get_logger(), "effort_axis_2: %lf", msg->effort[1]);
+    RCLCPP_INFO(this->get_logger(), "effort_axis_2: %lf", msg->effort[1]);
     motor_msg_pub->publish(rbt_ctrl_msg);
 }
 
@@ -48,12 +48,18 @@ void StateMachine::teach_repeat_callback(const std_msgs::msg::String::SharedPtr 
     if (!std::filesystem::exists(txt_path))
     {
         RCLCPP_ERROR(this->get_logger(), "Trajectory file not found: %s", txt_path.c_str());
+        std_msgs::msg::UInt8 btn_msg;
+        btn_msg.data = 1;
+        button_states_pub->publish(btn_msg);
         return;
     }
     auto traj_msg = recorder_.repeat(txt_path);
     if (traj_msg.points.empty())
     {
         RCLCPP_ERROR(this->get_logger(), "Trajectory is empty, not sending goal.");
+        std_msgs::msg::UInt8 btn_msg;
+        btn_msg.data = 1;
+        button_states_pub->publish(btn_msg);
         return;
     }
 
@@ -76,5 +82,8 @@ void StateMachine::teach_repeat_callback(const std_msgs::msg::String::SharedPtr 
     }
 
     //  发布轨迹
+    std_msgs::msg::Bool ready_msg;
+    ready_msg.data = true;
+    teach_repeat_ready_pub_->publish(ready_msg);
     raw_traj_pub_->publish(traj_msg);
 }
