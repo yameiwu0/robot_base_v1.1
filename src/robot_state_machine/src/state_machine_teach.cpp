@@ -24,7 +24,7 @@ void StateMachine::gravity_callback(const sensor_msgs::msg::JointState::SharedPt
         rbt_ctrl_msg.kp[i] = 0;
         rbt_ctrl_msg.kd[i] = 0;
     }
-    RCLCPP_INFO(this->get_logger(), "effort_axis_2: %lf", msg->effort[1]);
+    //RCLCPP_INFO(this->get_logger(), "effort_axis_2: %lf", msg->effort[1]);
     motor_msg_pub->publish(rbt_ctrl_msg);
 }
 
