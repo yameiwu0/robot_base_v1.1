@@ -1,0 +1,10 @@
+build/
+install/
+log/
+
+.codex
+src/.codex
+
+*.egg-info
+__pycache__/
+*.pyc

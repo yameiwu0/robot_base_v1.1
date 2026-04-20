@@ -25,6 +25,14 @@ find_package(control_msgs REQUIRED)
 find_package(robot_interfaces REQUIRED)
 find_package(ament_index_cpp REQUIRED)
 find_package(SQLite3 REQUIRED)
+find_package(orocos_kdl REQUIRED)
+find_package(kdl_parser REQUIRED)
+
+find_package(trac_ik_lib QUIET)
+if(NOT trac_ik_lib_FOUND)
+  list(APPEND CMAKE_PREFIX_PATH "/home/orin/trac_ik/install/trac_ik_lib")
+  find_package(trac_ik_lib REQUIRED)
+endif()
 
 include_directories(
   ${PROJECT_SOURCE_DIR}
@@ -49,11 +57,31 @@ ament_target_dependencies(robot_sdk_lib
     control_msgs
     robot_interfaces
     tf2_ros 
+    orocos_kdl
+    kdl_parser
+    trac_ik_lib
 )
 
 # 2. 生成 robot_sdk 可执行文件（调用库）
 add_executable(robot_sdk src/robot_sdk.cpp)  # 入口文件
 target_link_libraries(robot_sdk robot_sdk_lib)
+ament_target_dependencies(robot_sdk
+    geometry_msgs
+    std_msgs
+    rclcpp
+    moveit_ros_planning_interface
+    moveit_ros_move_group
+    rclcpp_action
+    actionlib_msgs
+    sensor_msgs
+    trajectory_msgs
+    control_msgs
+    robot_interfaces
+    tf2_ros
+    orocos_kdl
+    kdl_parser
+    trac_ik_lib
+)
 
 
 # 4. 安装库 & 可执行文件 & 头文件

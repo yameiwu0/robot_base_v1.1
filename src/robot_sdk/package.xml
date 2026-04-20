@@ -18,6 +18,9 @@
   <build_depend>rosbag2_transport</build_depend>
   <build_depend>rosbag2_cpp</build_depend>
   <build_depend>rosbag2_storage</build_depend>
+  <build_depend>orocos_kdl</build_depend>
+  <build_depend>kdl_parser</build_depend>
+  <build_depend>trac_ik_lib</build_depend>
 
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
@@ -27,6 +30,9 @@
   <exec_depend>rosbag2_transport</exec_depend>
   <exec_depend>rosbag2_cpp</exec_depend>
   <exec_depend>rosbag2_storage</exec_depend>
+  <exec_depend>orocos_kdl</exec_depend>
+  <exec_depend>kdl_parser</exec_depend>
+  <exec_depend>trac_ik_lib</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
