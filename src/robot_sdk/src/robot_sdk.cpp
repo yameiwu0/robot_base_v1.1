@@ -5,6 +5,7 @@
 #include <kdl/tree.hpp>
 #include <kdl_parser/kdl_parser.hpp>
 #include <trac_ik/trac_ik.hpp>
+#include <condition_variable>
 
 class RobotSDK : public rclcpp ::Node
 {
@@ -18,6 +19,13 @@ public:
         // 对真实机械臂使用这段实时获取当前关节位置
         subscriber_joint_state_ = this->create_subscription<sensor_msgs::msg::JointState>("joint_states",
                                                                                           10, std::bind(&RobotSDK::joint_state_callback, this, std::placeholders::_1));
+        plan_state_callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+        rclcpp::SubscriptionOptions plan_state_sub_options;
+        plan_state_sub_options.callback_group = plan_state_callback_group_;
+        plan_state_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+            "plan_state", 10,
+            std::bind(&RobotSDK::plan_state_callback, this, std::placeholders::_1),
+            plan_state_sub_options);
 
         mode_pub_ = this->create_publisher<std_msgs::msg::UInt8>("robotic_arm_control_mode", 10);
         movej_pub_ = this->create_publisher<std_msgs::msg::Float64MultiArray>("movej_action", 10);
@@ -31,13 +39,14 @@ public:
         usr_param_get_pub = this->create_publisher<std_msgs::msg::UInt8>("motor_parameter_get", 10);
         jointctrl_pub_ = this->create_publisher<robot_interfaces::msg::KeyPressedAction>("jointctrl_action", 10);
         grip_publisher_ = this->create_publisher<robot_interfaces::msg::GripperControl>("gripper_action", 10);
-        publisher_plan_state_ = this->create_publisher<std_msgs::msg::Bool>("plan_state", 10);
         recorded_joint_values.clear();
     }
 
 private:
     rclcpp::Service<robot_interfaces::srv::SdkRecv>::SharedPtr subscriber_qt_cmd_;
     rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr subscriber_joint_state_;
+    rclcpp::CallbackGroup::SharedPtr plan_state_callback_group_;
+    rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr plan_state_sub_;
     rclcpp::Publisher<std_msgs::msg::UInt8>::SharedPtr mode_pub_;
     rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr movej_pub_;
     rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr movel_pub_;
@@ -47,7 +56,6 @@ private:
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr teach_pub_;
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr teachrepeat_pub_;
     rclcpp::Publisher<robot_interfaces::msg::GripperControl>::SharedPtr grip_publisher_;
-    rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr publisher_plan_state_; // successfully or unsuccessfully
     rclcpp::Publisher<robot_interfaces::msg::GenericMotorParameter>::SharedPtr usr_param_pub;
     rclcpp::Publisher<std_msgs::msg::UInt8>::SharedPtr usr_param_get_pub;
     rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr motion_config_pub;
@@ -69,6 +77,10 @@ private:
     std_msgs::msg::Float64MultiArray goal_info;
     tf2::BufferCore tf_buffer_;
     tf2_ros::TransformListener tf_listener_;
+    std::mutex plan_state_mutex_;
+    std::condition_variable plan_state_cv_;
+    uint64_t plan_start_count_{0};
+    uint64_t plan_done_count_{0};
 
     bool ensure_move_group()
     {
@@ -194,6 +206,48 @@ private:
         }
         return seed;
     }
+
+    void plan_state_callback(const std_msgs::msg::Bool::SharedPtr msg)
+    {
+        {
+            std::lock_guard<std::mutex> lock(plan_state_mutex_);
+            if (msg->data)
+            {
+                ++plan_done_count_;
+            }
+            else
+            {
+                ++plan_start_count_;
+            }
+        }
+        plan_state_cv_.notify_all();
+    }
+
+    bool wait_for_trajectory_done(const std::chrono::milliseconds timeout)
+    {
+        std::unique_lock<std::mutex> lock(plan_state_mutex_);
+        const uint64_t start_count_before = plan_start_count_;
+        const uint64_t done_count_before = plan_done_count_;
+        const auto deadline = std::chrono::steady_clock::now() + timeout;
+
+        while (plan_start_count_ == start_count_before)
+        {
+            if (plan_state_cv_.wait_until(lock, deadline) == std::cv_status::timeout)
+            {
+                return false;
+            }
+        }
+
+        while (plan_done_count_ == done_count_before)
+        {
+            if (plan_state_cv_.wait_until(lock, deadline) == std::cv_status::timeout)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     void working_mode_callback(const std::shared_ptr<robot_interfaces::srv::SdkRecv::Request> request,
                                std::shared_ptr<robot_interfaces::srv::SdkRecv::Response> response)
     {
@@ -210,6 +264,7 @@ private:
             jnt_ctl_msg.key_code = request->vel_dir == 1 ? base_code : base_code + 1;
             jnt_ctl_msg.is_pressed = true;
             jointctrl_pub_->publish(jnt_ctl_msg);
+            response->success = true;
             RCLCPP_INFO(this->get_logger(), "mode: jnt_ctl published");
             break;
         }
@@ -221,6 +276,7 @@ private:
                 goal_info.data[i] = request->arm_pose_goal.data[i];
             }
             cartesian_pub_->publish(goal_info);
+            response->success = true;
             break;
         }
         case MOVE_J:
@@ -232,7 +288,8 @@ private:
                 RCLCPP_INFO(this->get_logger(), "Joint group positions [%d]: %lf", i + 1, goal_info.data[i]);
             }
             movej_pub_->publish(goal_info);
-            RCLCPP_INFO(this->get_logger(), "mode: movj published");
+            response->success = wait_for_trajectory_done(std::chrono::seconds(180));
+            RCLCPP_INFO(this->get_logger(), "mode: movj published, done: %s", response->success ? "true" : "false");
             break;
         }
         case MOVE_L:
@@ -244,7 +301,8 @@ private:
                 RCLCPP_INFO(this->get_logger(), "pose group positions [%d]: %lf", i + 1, goal_info.data[i]);
             }
             movel_pub_->publish(goal_info);
-            RCLCPP_INFO(this->get_logger(), "mode: movl published");
+            response->success = wait_for_trajectory_done(std::chrono::seconds(180));
+            RCLCPP_INFO(this->get_logger(), "mode: movl published, done: %s", response->success ? "true" : "false");
             break;
         }
         case MOVE_C:
@@ -257,6 +315,7 @@ private:
             std_msgs::msg::String file_name;
             file_name.data = "teach_example";
             teach_pub_->publish(file_name);
+            response->success = true;
             RCLCPP_INFO(this->get_logger(), "mode: teach published");
             break;
         }
@@ -265,6 +324,7 @@ private:
             std_msgs::msg::String stop_msg;
             stop_msg.data = "stop";
             teach_pub_->publish(stop_msg);
+            response->success = true;
             RCLCPP_INFO(this->get_logger(), "mode: teach stopped");
             break;
         }
@@ -273,7 +333,8 @@ private:
             std_msgs::msg::String file_name;
             file_name.data = "teach_example";
             teachrepeat_pub_->publish(file_name);
-            RCLCPP_INFO(this->get_logger(), "mode: teach repeated");
+            response->success = wait_for_trajectory_done(std::chrono::seconds(180));
+            RCLCPP_INFO(this->get_logger(), "mode: teach repeated, done: %s", response->success ? "true" : "false");
             break;
         }
         case GRIPPER_CONTROL:
@@ -292,6 +353,7 @@ private:
             }
 
             grip_publisher_->publish(gripper_msg);
+            response->success = true;
             break;
         }
         case POSE_PRINT:
@@ -336,12 +398,14 @@ private:
                 RCLCPP_WARN(this->get_logger(), "Transform lookup exception: %s", ex.what());
             }
 
+            response->success = true;
             break;
         }
         case USER_PARAM_SET:
         {
             const auto &usr_param = request->usr_param;
             usr_param_pub->publish(usr_param);
+            response->success = true;
             break;
         }
         case USER_PARAM_GET:
@@ -349,6 +413,7 @@ private:
             std_msgs::msg::UInt8 usr_get_msg;
             usr_get_msg.data = request->joint_idx;
             usr_param_get_pub->publish(usr_get_msg);
+            response->success = true;
             break;
         }
         case JOINT_STOP:
@@ -356,12 +421,14 @@ private:
             robot_interfaces::msg::KeyPressedAction jnt_ctl_msg;
             jnt_ctl_msg.is_pressed = false;
             jointctrl_pub_->publish(jnt_ctl_msg);
+            response->success = true;
             break;
         }
         case SPEED_CONFIG:
         {
             const auto &motion_param = request->motion_config;
             motion_config_pub->publish(motion_param);
+            response->success = true;
             break;
         }
         case FORWARD_KINEMATICS:
@@ -551,7 +618,9 @@ int main(int argc, char const *argv[])
     auto node = std::make_shared<RobotSDK>("robot_sdk");
     // 等系统稳定
     rclcpp::sleep_for(std::chrono::seconds(1));
-    rclcpp::spin(node);
+    rclcpp::executors::MultiThreadedExecutor executor(rclcpp::ExecutorOptions(), 2);
+    executor.add_node(node);
+    executor.spin();
     rclcpp::shutdown();
     return 0;
 }

@@ -19,6 +19,9 @@ void RobotCanNode::execute_next_traj()
     if (traj_pool_.empty())
     {
         RCLCPP_INFO(this->get_logger(), "No trajectories in pool.");
+        std_msgs::msg::Bool done_msg;
+        done_msg.data = true;
+        traj_status_pub_->publish(done_msg);
         executing_ = false;
         if (teach_repeat_ready_)
         {
@@ -33,6 +36,9 @@ void RobotCanNode::execute_next_traj()
     }
 
     executing_ = true;
+    std_msgs::msg::Bool running_msg;
+    running_msg.data = false;
+    traj_status_pub_->publish(running_msg);
     current_traj_ = traj_pool_.front();
     traj_pool_.pop();
 

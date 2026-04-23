@@ -58,6 +58,7 @@ RobotCanNode::RobotCanNode(const std::string &node_name) : Node(node_name)
     mode_pub_ = this->create_publisher<std_msgs::msg::UInt8>("robotic_arm_control_mode", 10);
     teach_pub_ = this->create_publisher<std_msgs::msg::String>("teach_action", 10);
     teachrepeat_pub_ = this->create_publisher<std_msgs::msg::String>("teachrepeat_action", 10);
+    traj_status_pub_ = this->create_publisher<std_msgs::msg::Bool>("plan_state", 10);
 }
 
 void RobotCanNode::motor_cmd_callback(const sensor_msgs::msg::JointState::SharedPtr msg)
